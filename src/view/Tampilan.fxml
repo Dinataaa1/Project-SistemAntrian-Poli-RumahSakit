@@ -130,11 +130,12 @@
                            </children>
                         </VBox>
                         
-                        <!-- Tombol Panggil & Proses -->
-                        <HBox spacing="10.0">
+                        <!-- Tombol Panggil, Proses & Batalkan -->
+                        <HBox spacing="8.0">
                            <children>
-                              <Button fx:id="btnPanggil" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handlePanggilAntrian" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 9px; -fx-background-radius: 5px; -fx-cursor: hand;" text="PANGGIL ANTRIAN NEXT" HBox.hgrow="ALWAYS" />
-                              <Button fx:id="btnProses" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleProsesPemeriksaan" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 9px; -fx-background-radius: 5px; -fx-cursor: hand;" text="PROSES PEMERIKSAAN" HBox.hgrow="ALWAYS" />
+                              <Button fx:id="btnPanggil" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handlePanggilAntrian" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 9px; -fx-background-radius: 5px; -fx-cursor: hand;" text="PANGGIL ANTRIAN" HBox.hgrow="ALWAYS" />
+                              <Button fx:id="btnProses" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleProsesPemeriksaan" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 9px; -fx-background-radius: 5px; -fx-cursor: hand;" text="SELESAI PERIKSA" HBox.hgrow="ALWAYS" />
+                              <Button fx:id="btnBatal" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleBatalkanAntrian" style="-fx-background-color: #7f8c8d; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 9px; -fx-background-radius: 5px; -fx-cursor: hand;" text="BATALKAN TIKET" HBox.hgrow="ALWAYS" />
                            </children>
                            <VBox.margin>
                               <Insets top="2.0" />

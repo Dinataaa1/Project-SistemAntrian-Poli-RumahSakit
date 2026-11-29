@@ -2,7 +2,6 @@ package poli;
 
 import antrian.Antrian;
 import antrian.StatusAntrian;
-import java.util.Collections;
 import java.util.LinkedList;
 import java.util.Queue;
 import model.Dokter;
@@ -11,49 +10,54 @@ import model.Pasien;
 /**
  * Class abstrak induk semua poliklinik (abstraksi dan pewarisan).
  * <p>
- * Menyimpan nama poli, dokter penanggung jawab, dan antrean pasien
- * berstruktur {@link Queue} (FIFO). Subclass wajib mengimplementasikan
- * {@link #panggilAntrian()} dan {@link #prosesPemeriksaan()} sesuai
- * kekhasan poli masing-masing (polimorfisme).
+ * Menyimpan nama poli, dokter penanggung jawab, antrean pasien berstruktur {@link Queue} (FIFO)
+ * untuk status MENUNGGU, serta menampung pasien yang sedang berstatus SEDANG_DIPERIKSA.
  *
  * @author Ragil Rohmat Dinata, Irtadho Zainul Falah, Prinsa Daffa Nanda A
- * @version 2.1
+ * @version 2.5
  */
 public abstract class Poli implements PoliService {
-    /** Nama poli, misalnya "Poli Umum". */
+    protected int idPoli; // ID database poli di SQLite
+    protected String kodePoli; // Kode unik stabil (UMUM, GIGI, ANAK, PENYAKIT_DALAM)
     protected String namaPoli;
-    /** Dokter penanggung jawab poli ini. */
     protected Dokter dokter;
-    /** Antrean tiket pasien dengan urutan FIFO. */
     protected Queue<Antrian> daftarAntrian = new LinkedList<>();
-    /** Nomor antrean terakhir yang sudah diberikan. */
+    protected Antrian pasienSedangDiperiksa = null;
     protected int nomorTerakhir = 0;
 
-    /**
-     * Membuat poli baru.
-     *
-     * @param namaPoli nama poli
-     * @param dokter   dokter penanggung jawab
-     */
     public Poli(String namaPoli, Dokter dokter) {
+        this(0, "", namaPoli, dokter);
+    }
+
+    public Poli(int idPoli, String kodePoli, String namaPoli, Dokter dokter) {
         if (namaPoli == null || namaPoli.trim().isEmpty()) {
             throw new IllegalArgumentException("Nama poli tidak boleh kosong!");
         }
         if (dokter == null) {
             throw new IllegalArgumentException("Dokter penanggung jawab poli tidak boleh null!");
         }
+        this.idPoli = idPoli;
+        this.kodePoli = kodePoli != null ? kodePoli.trim() : "";
         this.namaPoli = namaPoli.trim();
         this.dokter = dokter;
     }
 
-    /**
-     * Mendaftarkan pasien ke antrean poli. Nomor antrean naik otomatis dan
-     * sebuah tiket {@link Antrian} dimasukkan ke akhir antrean.
-     *
-     * @param pasien  pasien yang mendaftar
-     * @param keluhan keluhan pasien
-     * @return objek {@link Antrian} yang dibuat dan disimpan ke antrean
-     */
+    public int getIdPoli() {
+        return idPoli;
+    }
+
+    public void setIdPoli(int idPoli) {
+        this.idPoli = idPoli;
+    }
+
+    public String getKodePoli() {
+        return kodePoli;
+    }
+
+    public void setKodePoli(String kodePoli) {
+        this.kodePoli = kodePoli;
+    }
+
     @Override
     public Antrian tambahPasienKeAntrian(Pasien pasien, String keluhan) {
         if (pasien == null) {
@@ -61,8 +65,40 @@ public abstract class Poli implements PoliService {
         }
         nomorTerakhir++;
         Antrian tiket = new Antrian(nomorTerakhir, pasien, keluhan);
-        daftarAntrian.add(tiket);
+        masukkanKeQueue(tiket);
         return tiket;
+    }
+
+    /**
+     * Memasukkan tiket antrean berstatus MENUNGGU ke akhir Queue FIFO.
+     *
+     * @param tiket tiket antrean
+     */
+    public void masukkanKeQueue(Antrian tiket) {
+        if (tiket != null) {
+            daftarAntrian.add(tiket);
+            if (tiket.getNomorAntrian() > nomorTerakhir) {
+                nomorTerakhir = tiket.getNomorAntrian();
+            }
+        }
+    }
+
+    /**
+     * Menghapus tiket dari Queue (digunakan saat antrean berstatus MENUNGGU dibatalkan).
+     *
+     * @param idDatabase ID database antrean
+     * @return true jika ditemukan dan dihapus
+     */
+    public boolean hapusDariQueue(int idDatabase) {
+        return daftarAntrian.removeIf(a -> a.getIdDatabase() == idDatabase);
+    }
+
+    public Antrian getPasienSedangDiperiksa() {
+        return pasienSedangDiperiksa;
+    }
+
+    public void setPasienSedangDiperiksa(Antrian pasienSedangDiperiksa) {
+        this.pasienSedangDiperiksa = pasienSedangDiperiksa;
     }
 
     public String getNamaPoli() {
@@ -73,34 +109,28 @@ public abstract class Poli implements PoliService {
         return dokter;
     }
 
-    /**
-     * Mengambil antrean pasien saat ini (unmodifiable view untuk keamanan data).
-     *
-     * @return Queue antrean pasien
-     */
+    public void setDokter(Dokter dokter) {
+        this.dokter = dokter;
+    }
+
     public Queue<Antrian> getDaftarAntrian() {
         return daftarAntrian;
     }
 
-    /**
-     * Mengambil pasien yang sedang berada di depan antrean tanpa mengeluarkannya.
-     *
-     * @return Antrian terdepan, atau null jika kosong
-     */
     public Antrian peekAntrian() {
         return daftarAntrian.peek();
     }
 
-    /**
-     * Mengambil dan mengeluarkan pasien terdepan dari antrean.
-     *
-     * @return Antrian yang dikeluarkan, atau null jika kosong
-     */
     public Antrian pollAntrian() {
         return daftarAntrian.poll();
     }
 
-    /** Mencetak dokter dan seluruh antrean yang masih menunggu di poli ini. */
+    public void bersihkanAntrian() {
+        daftarAntrian.clear();
+        pasienSedangDiperiksa = null;
+        nomorTerakhir = 0;
+    }
+
     public void tampilkanAntrian() {
         System.out.println("[" + namaPoli + "] Dokter: " + dokter.getNamaDokter()
                 + " (" + dokter.getSpesialis() + ") " + dokter.getNip());
@@ -112,17 +142,9 @@ public abstract class Poli implements PoliService {
         }
     }
 
-    /**
-     * Memanggil pasien terdepan masuk ruangan dan menampilkan datanya.
-     * Pasien tidak dihapus dari antrean (memakai {@code peek()}).
-     */
     @Override
     public abstract void panggilAntrian();
 
-    /**
-     * Memeriksa pasien terdepan lalu mengeluarkannya dari antrean
-     * (memakai {@code poll()}). Tidak melakukan apa-apa jika antrean kosong.
-     */
     @Override
     public abstract void prosesPemeriksaan();
 }

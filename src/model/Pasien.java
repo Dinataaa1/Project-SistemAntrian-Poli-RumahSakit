@@ -18,7 +18,6 @@ public class Pasien extends Person {
      */
     public Pasien(String nik, String nama, Gender gender) {
         super(nik, nama, gender);
-        validasiNik(nik);
     }
 
     /**
@@ -32,9 +31,10 @@ public class Pasien extends Person {
         this(nik, nama, Gender.fromString(jenisKelamin));
     }
 
-    private void validasiNik(String nik) {
-        if (nik == null || nik.trim().isEmpty()) {
-            throw new IllegalArgumentException("NIK pasien wajib diisi!");
+    /** Memastikan NIK berisi tepat 16 digit ASCII (bukan validasi ke Dukcapil). */
+    public static void validasiNik(String nik) {
+        if (nik == null || !nik.matches("[0-9]{16}")) {
+            throw new IllegalArgumentException("NIK harus terdiri dari tepat 16 digit angka (0-9)!");
         }
     }
 

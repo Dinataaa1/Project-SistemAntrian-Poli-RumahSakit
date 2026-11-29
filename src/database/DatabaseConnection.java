@@ -1,0 +1,224 @@
+package database;
+
+import java.io.File;
+import java.net.URISyntaxException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
+
+/**
+ * Pengelola koneksi dan skema basis data SQLite (Database Manager).
+ * <p>
+ * Menggunakan pola Singleton untuk mengelola satu koneksi bersama (Single Shared Connection).
+ * Lokasi database ditentukan secara stabil dan deterministik pada direktori akar (root) proyek,
+ * sehingga tidak terpengaruh oleh working directory saat aplikasi dijalankan.
+ * Setiap kali koneksi baru dibuka, 'PRAGMA foreign_keys = ON' dieksekusi secara otomatis.
+ *
+ * @author Ragil Rohmat Dinata, Irtadho Zainul Falah, Prinsa Daffa Nanda A
+ * @version 2.3
+ */
+public class DatabaseConnection {
+
+    private static final String DB_FILE_NAME = "rumahsakit.db";
+    private static String resolvedDbPath = null;
+    private static Connection connection = null;
+
+    /** Constructor private untuk mencegah instansiasi dari luar. */
+    private DatabaseConnection() { }
+
+    /**
+     * Menentukan path absolut berkas database secara stabil di root proyek.
+     * Menguji keberadaan src/ atau bin/ untuk mendeteksi root proyek tanpa hardcoded absolute path.
+     *
+     * @return path absolut berkas database
+     */
+    public static synchronized String getDatabaseAbsolutePath() {
+        if (resolvedDbPath == null) {
+            try {
+                // Lokasi kelas terkompilasi (bin/database/DatabaseConnection.class)
+                File codeLocation = new File(DatabaseConnection.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+                File projectRoot = codeLocation.isDirectory() && codeLocation.getName().equalsIgnoreCase("bin")
+                        ? codeLocation.getParentFile()
+                        : codeLocation.getParentFile();
+
+                File targetDb = new File(projectRoot, DB_FILE_NAME);
+                resolvedDbPath = targetDb.getAbsolutePath();
+            } catch (Exception e) {
+                // Fallback aman ke direktori kerja standar jika reflection URI gagal
+                resolvedDbPath = new File(DB_FILE_NAME).getAbsolutePath();
+            }
+        }
+        return resolvedDbPath;
+    }
+
+    /**
+     * Mengambil URL koneksi JDBC SQLite.
+     */
+    public static String getDatabaseUrl() {
+        return "jdbc:sqlite:" + getDatabaseAbsolutePath();
+    }
+
+    /**
+     * Mengambil koneksi aktif ke database SQLite.
+     * Jika koneksi belum dibuat atau sudah ditutup, koneksi baru akan dibuka kembali.
+     *
+     * @return objek {@link Connection} yang siap digunakan
+     * @throws SQLException jika gagal membuka koneksi atau driver tidak ditemukan
+     */
+    public static synchronized Connection getConnection() throws SQLException {
+        if (connection == null || connection.isClosed()) {
+            try {
+                // Memastikan driver SQLite JDBC terdaftar
+                Class.forName("org.sqlite.JDBC");
+            } catch (ClassNotFoundException e) {
+                throw new SQLException("Driver SQLite JDBC tidak ditemukan pada classpath!", e);
+            }
+
+            connection = DriverManager.getConnection(getDatabaseUrl());
+
+            // Selalu aktifkan penegakan Foreign Key di SQLite
+            try (Statement stmt = connection.createStatement()) {
+                stmt.execute("PRAGMA foreign_keys = ON;");
+            }
+        }
+        return connection;
+    }
+
+    /**
+     * Menginisialisasi skema tabel dasar sistem rumah sakit jika belum ada:
+     * 1. pasien
+     * 2. dokter
+     * 3. poli
+     * 4. antrian
+     * beserta constraint Partial Unique Index untuk antrean harian.
+     *
+     * @throws SQLException jika terjadi kesalahan pembuatan tabel
+     */
+    public static synchronized void inisialisasiDatabase() throws SQLException {
+        Connection conn = getConnection();
+
+        String sqlPasien = "CREATE TABLE IF NOT EXISTS pasien ("
+                + "nik TEXT PRIMARY KEY, "
+                + "nama TEXT NOT NULL, "
+                + "jenis_kelamin TEXT NOT NULL CHECK(jenis_kelamin IN ('Laki-laki', 'Perempuan'))"
+                + ");";
+
+        String sqlDokter = "CREATE TABLE IF NOT EXISTS dokter ("
+                + "nip TEXT PRIMARY KEY, "
+                + "nama_dokter TEXT NOT NULL, "
+                + "spesialis TEXT NOT NULL, "
+                + "jenis_kelamin TEXT NOT NULL CHECK(jenis_kelamin IN ('Laki-laki', 'Perempuan'))"
+                + ");";
+
+        String sqlPoli = "CREATE TABLE IF NOT EXISTS poli ("
+                + "id_poli INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "kode_poli TEXT NOT NULL UNIQUE, "
+                + "nama_poli TEXT NOT NULL UNIQUE, "
+                + "nip_dokter TEXT NOT NULL, "
+                + "FOREIGN KEY (nip_dokter) REFERENCES dokter(nip) ON UPDATE CASCADE"
+                + ");";
+
+        String sqlAntrian = "CREATE TABLE IF NOT EXISTS antrian ("
+                + "id_antrian INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "id_poli INTEGER NOT NULL, "
+                + "nik_pasien TEXT NOT NULL, "
+                + "nomor_antrian INTEGER NOT NULL, "
+                + "keluhan TEXT NOT NULL, "
+                + "tanggal TEXT NOT NULL, "
+                + "status TEXT NOT NULL CHECK(status IN ('MENUNGGU', 'SEDANG_DIPERIKSA', 'SELESAI', 'BATAL')), "
+                + "FOREIGN KEY (id_poli) REFERENCES poli(id_poli) ON UPDATE CASCADE, "
+                + "FOREIGN KEY (nik_pasien) REFERENCES pasien(nik) ON UPDATE CASCADE, "
+                + "CONSTRAINT uq_nomor_per_poli_hari UNIQUE(id_poli, tanggal, nomor_antrian)"
+                + ");";
+
+        String sqlPartialIndex = "CREATE UNIQUE INDEX IF NOT EXISTS idx_antrian_unik_harian "
+                + "ON antrian(nik_pasien, id_poli, tanggal) "
+                + "WHERE status <> 'BATAL';";
+
+        // Additive guards: existing legacy rows remain intact; future invalid NIK writes are rejected.
+        String sqlNikInsertGuard = "CREATE TRIGGER IF NOT EXISTS trg_pasien_nik_insert "
+                + "BEFORE INSERT ON pasien WHEN length(NEW.nik) <> 16 OR NEW.nik GLOB '*[^0-9]*' "
+                + "BEGIN SELECT RAISE(ABORT, 'NIK harus terdiri dari tepat 16 digit angka'); END;";
+        String sqlNikUpdateGuard = "CREATE TRIGGER IF NOT EXISTS trg_pasien_nik_update "
+                + "BEFORE UPDATE OF nik ON pasien WHEN length(NEW.nik) <> 16 OR NEW.nik GLOB '*[^0-9]*' "
+                + "BEGIN SELECT RAISE(ABORT, 'NIK harus terdiri dari tepat 16 digit angka'); END;";
+
+        try (Statement stmt = conn.createStatement()) {
+            stmt.execute(sqlPasien);
+            stmt.execute(sqlDokter);
+            stmt.execute(sqlPoli);
+            stmt.execute(sqlAntrian);
+            stmt.execute(sqlPartialIndex);
+            stmt.execute(sqlNikInsertGuard);
+            stmt.execute(sqlNikUpdateGuard);
+        }
+
+        // Jalankan seed data dokter dan poli resmi jika tabel masih kosong
+        seedDataAwalJikaKosong(conn);
+    }
+
+    /**
+     * Memasukkan data master resmi dokter dan poli jika tabel poli masih kosong.
+     * Menggunakan data dokter dan poli yang sudah ada di proyek (bukan data fiktif).
+     */
+    private static void seedDataAwalJikaKosong(Connection conn) throws SQLException {
+        // Cek apakah data poli sudah ada
+        try (Statement checkStmt = conn.createStatement();
+             var rs = checkStmt.executeQuery("SELECT COUNT(*) AS total FROM poli;")) {
+            if (rs.next() && rs.getInt("total") > 0) {
+                return; // Data master sudah tersedia
+            }
+        }
+
+        boolean previousAutoCommit = conn.getAutoCommit();
+        try {
+            conn.setAutoCommit(false);
+
+            // 1. Seed Dokter Resmi
+            String insertDokter = "INSERT OR IGNORE INTO dokter (nip, nama_dokter, spesialis, jenis_kelamin) VALUES "
+                    + "('198501012010011001', 'dr. Budi', 'Dokter Umum', 'Laki-laki'), "
+                    + "('198703152012022002', 'drg. Sari', 'Dokter Gigi', 'Perempuan'), "
+                    + "('198906202014032003', 'dr. Rina, Sp.A', 'Spesialis Anak', 'Perempuan'), "
+                    + "('198205122008011004', 'dr. Hendra, Sp.PD', 'Spesialis Penyakit Dalam', 'Laki-laki');";
+
+            // 2. Seed Poli Resmi
+            String insertPoli = "INSERT OR IGNORE INTO poli (id_poli, kode_poli, nama_poli, nip_dokter) VALUES "
+                    + "(1, 'UMUM', 'Poli Umum', '198501012010011001'), "
+                    + "(2, 'GIGI', 'Poli Gigi', '198703152012022002'), "
+                    + "(3, 'ANAK', 'Poli Anak', '198906202014032003'), "
+                    + "(4, 'PENYAKIT_DALAM', 'Poli Penyakit Dalam', '198205122008011004');";
+
+            try (Statement seedStmt = conn.createStatement()) {
+                seedStmt.execute(insertDokter);
+                seedStmt.execute(insertPoli);
+            }
+
+            conn.commit();
+        } catch (SQLException e) {
+            conn.rollback();
+            throw e;
+        } finally {
+            conn.setAutoCommit(previousAutoCommit);
+        }
+    }
+
+    /**
+     * Menutup koneksi database utama secara aman jika sedang terbuka.
+     */
+    public static synchronized void closeConnection() {
+        if (connection != null) {
+            try {
+                if (!connection.isClosed()) {
+                    connection.close();
+                }
+            } catch (SQLException e) {
+                System.err.println("Gagal menutup koneksi database: " + e.getMessage());
+            } finally {
+                connection = null;
+            }
+        }
+    }
+}

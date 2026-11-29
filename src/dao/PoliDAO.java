@@ -1,0 +1,69 @@
+package dao;
+
+import poli.Poli;
+import java.sql.SQLException;
+import java.util.List;
+
+/**
+ * Interface kontrak operasi akses data untuk entitas {@link Poli}.
+ *
+ * @author Ragil Rohmat Dinata, Irtadho Zainul Falah, Prinsa Daffa Nanda A
+ * @version 2.3
+ */
+public interface PoliDAO {
+
+    /**
+     * Menyimpan data poli baru ke database.
+     *
+     * @param kodePoli kode permanen poli (UMUM, GIGI, ANAK, PENYAKIT_DALAM)
+     * @param namaPoli nama tampilan poli
+     * @param nipDokter NIP dokter penanggung jawab
+     * @throws SQLException jika terjadi kesalahan database
+     */
+    void simpan(String kodePoli, String namaPoli, String nipDokter) throws SQLException;
+
+    /**
+     * Mencari objek Poli berdasarkan ID database (Primary Key).
+     *
+     * @param idPoli ID poli
+     * @return objek subclass {@link Poli} konkret, atau null jika tidak ditemukan
+     * @throws SQLException jika terjadi kesalahan database
+     */
+    Poli cariBerdasarkanId(int idPoli) throws SQLException;
+
+    /**
+     * Mencari objek Poli berdasarkan kode unik poli.
+     *
+     * @param kodePoli kode stabil (contoh: "UMUM", "GIGI", "ANAK", "PENYAKIT_DALAM")
+     * @return objek subclass {@link Poli} konkret, atau null jika tidak ditemukan
+     * @throws SQLException jika terjadi kesalahan database
+     */
+    Poli cariBerdasarkanKode(String kodePoli) throws SQLException;
+
+    /**
+     * Mengambil seluruh poli beserta dokter penanggung jawabnya dari database,
+     * memetakan setiap baris ke subclass Poli konkret yang sesuai.
+     *
+     * @return list seluruh objek poli konkret
+     * @throws SQLException jika terjadi kesalahan database
+     */
+    List<Poli> ambilSemuaPoli() throws SQLException;
+
+    /**
+     * Mengambil ID database berdasarkan kode unik poli.
+     *
+     * @param kodePoli kode poli
+     * @return id_poli atau -1 jika tidak ditemukan
+     * @throws SQLException jika terjadi kesalahan database
+     */
+    int ambilIdPoliBerdasarkanKode(String kodePoli) throws SQLException;
+
+    /**
+     * Mengambil ID database berdasarkan nama tampilan poli.
+     *
+     * @param namaPoli nama tampilan poli
+     * @return id_poli atau -1 jika tidak ditemukan
+     * @throws SQLException jika terjadi kesalahan database
+     */
+    int ambilIdPoliBerdasarkanNama(String namaPoli) throws SQLException;
+}

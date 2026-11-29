@@ -1,5 +1,6 @@
 package view;
 
+import database.DatabaseConnection;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -10,7 +11,10 @@ import java.net.URL;
 
 /**
  * Kelas utama aplikasi JavaFX untuk memuat Tampilan.fxml dan menampilkan
- * jendela utama.
+ * jendela utama serta mengelola daur hidup (lifecycle) aplikasi.
+ *
+ * @author Ragil Rohmat Dinata, Irtadho Zainul Falah, Prinsa Daffa Nanda A
+ * @version 2.2
  */
 public class App extends Application {
 
@@ -35,6 +39,20 @@ public class App extends Application {
             primaryStage.show();
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    /**
+     * Daur hidup penutupan aplikasi JavaFX.
+     * Menutup koneksi database SQLite secara aman dan bersih saat jendela ditutup.
+     */
+    @Override
+    public void stop() throws Exception {
+        super.stop();
+        try {
+            DatabaseConnection.closeConnection();
+        } catch (Exception e) {
+            System.err.println("Gagal menutup database saat aplikasi berhenti: " + e.getMessage());
         }
     }
 
