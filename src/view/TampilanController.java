@@ -239,6 +239,22 @@ public class TampilanController implements Initializable {
             return;
         }
 
+        boolean nikSudahAda = listAntrianTabel.stream()
+                .anyMatch(row -> row.getNik().equalsIgnoreCase(nik) 
+                        && !row.getStatus().equalsIgnoreCase("Selesai"));
+
+        boolean sudahPernahDaftarDiPoliIni = listAntrianTabel.stream()
+                .anyMatch(row -> row.getNik().equalsIgnoreCase(nik) 
+                        && row.getPoli().equalsIgnoreCase(namaPoli));
+
+        if (sudahPernahDaftarDiPoliIni) {
+            tampilkanPeringatan("Pendaftaran Gagal",
+                    "Pasien dengan NIK " + nik + " sudah pernah mendaftar di " + namaPoli + " hari ini!\n"
+                            + "Setiap pasien hanya diperbolehkan mendaftar 1 kali per poli dalam sehari.");
+            txtNik.requestFocus();
+            return;
+        }
+        
         Poli targetPoli = poliMap.get(namaPoli);
         if (targetPoli == null) {
             tampilkanPeringatan("Kesalahan", "Poli tujuan tidak valid.");

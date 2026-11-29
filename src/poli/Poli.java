@@ -17,7 +17,7 @@ import model.Pasien;
  * @author Ragil Rohmat Dinata, Irtadho Zainul Falah, Prinsa Daffa Nanda A
  * @version 1.0
  */
-public abstract class Poli {
+public abstract class Poli implements PoliService {
     /** Nama poli, misalnya "Poli Umum". */
     protected String namaPoli;
     /** Dokter penanggung jawab poli ini. */
@@ -51,6 +51,13 @@ public abstract class Poli {
     }
 
     /** Mencetak dokter dan seluruh antrean yang masih menunggu di poli ini. */
+    public String getNamaPoli() {
+        return namaPoli;
+    }
+
+    public Dokter getDokter() {
+        return dokter;
+    }
     public void tampilkanAntrian() {
         System.out.println("[" + namaPoli + "] Dokter: " + dokter.getNamaDokter()
                 + " (" + dokter.getSpesialis() + ") " + dokter.getNip());
