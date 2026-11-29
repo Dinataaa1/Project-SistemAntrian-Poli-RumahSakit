@@ -9,21 +9,22 @@ import java.util.Locale;
  * Tiket antrean: satu objek mewakili satu kunjungan pasien ke sebuah poli.
  * <p>
  * Class ini menggabungkan objek {@link Pasien} dengan data kunjungan
- * (nomor, keluhan, tanggal), sehingga data identitas pasien tidak ikut berubah
+ * (nomor, keluhan, tanggal, status), sehingga data identitas pasien tidak ikut berubah
  * ketika pasien mendaftar ke poli lain.
  *
  * @author Ragil Rohmat Dinata, Irtadho Zainul Falah, Prinsa Daffa Nanda A
- * @version 1.0
+ * @version 2.0
  */
 public class Antrian {
     private int nomorAntrian;
     private Pasien pasien;
     private String keluhan;
     private LocalDate tanggal;
+    private StatusAntrian status;
 
     /**
      * Membuat tiket antrean baru. Tanggal kunjungan diambil otomatis dari
-     * tanggal sistem saat tiket dibuat.
+     * tanggal sistem saat tiket dibuat dan status awal adalah MENUNGGU.
      *
      * @param nomorAntrian nomor urut antrean di poli tujuan
      * @param pasien       pasien pemilik tiket
@@ -34,6 +35,18 @@ public class Antrian {
         this.pasien = pasien;
         this.keluhan = keluhan;
         this.tanggal = LocalDate.now();
+        this.status = StatusAntrian.MENUNGGU;
+    }
+
+    /**
+     * Membuat tiket antrean dengan status awal yang ditentukan.
+     */
+    public Antrian(int nomorAntrian, Pasien pasien, String keluhan, StatusAntrian status) {
+        this.nomorAntrian = nomorAntrian;
+        this.pasien = pasien;
+        this.keluhan = keluhan;
+        this.tanggal = LocalDate.now();
+        this.status = status != null ? status : StatusAntrian.MENUNGGU;
     }
 
     /**
@@ -63,6 +76,20 @@ public class Antrian {
      * @return tanggal kunjungan
      */
     public LocalDate getTanggal() { return tanggal; }
+
+    /**
+     * Mengambil status antrean.
+     *
+     * @return status antrean
+     */
+    public StatusAntrian getStatus() { return status; }
+
+    /**
+     * Mengubah status antrean.
+     *
+     * @param status status antrean baru
+     */
+    public void setStatus(StatusAntrian status) { this.status = status; }
 
     /**
      * Menghitung nama hari dari tanggal kunjungan.

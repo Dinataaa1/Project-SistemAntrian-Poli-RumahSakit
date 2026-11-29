@@ -1,8 +1,10 @@
 import model.Dokter;
+import model.Gender;
 import model.Pasien;
 import poli.Poli;
 import poli.PoliAnak;
 import poli.PoliGigi;
+import poli.PoliPenyakitDalam;
 import poli.PoliUmum;
 import rumahsakit.RumahSakit;
 import view.App;
@@ -41,22 +43,26 @@ public class Main {
         RumahSakit rs = RumahSakit.getInstance();
 
         // Dokter dan Pasien dibuat terpisah (berdiri sendiri)
-        Dokter dokterUmum = new Dokter("dr. Budi", "Dokter Umum", "198501012010011001");
-        Dokter dokterGigi = new Dokter("drg. Sari", "Dokter Gigi", "198703152012022002");
-        Dokter dokterAnak = new Dokter("dr. Rina, Sp.A", "Spesialis Anak", "198906202014032003");
+        Dokter dokterUmum = new Dokter("dr. Budi", "Dokter Umum", "198501012010011001", Gender.LAKI_LAKI);
+        Dokter dokterGigi = new Dokter("drg. Sari", "Dokter Gigi", "198703152012022002", Gender.PEREMPUAN);
+        Dokter dokterAnak = new Dokter("dr. Rina, Sp.A", "Spesialis Anak", "198906202014032003", Gender.PEREMPUAN);
+        Dokter dokterDalam = new Dokter("dr. Hendra, Sp.PD", "Spesialis Penyakit Dalam", "198205122008011004", Gender.LAKI_LAKI);
 
-        Pasien andi  = new Pasien("3578010101900001", "Andi", "Laki-laki");
-        Pasien bunga = new Pasien("3578015505920002", "Bunga", "Perempuan");
-        Pasien cahyo = new Pasien("3578010202850003", "Cahyo", "Laki-laki");
-        Pasien dita  = new Pasien("3578014404180004", "Dita", "Perempuan");
+        Pasien andi  = new Pasien("3578010101900001", "Andi", Gender.LAKI_LAKI);
+        Pasien bunga = new Pasien("3578015505920002", "Bunga", Gender.PEREMPUAN);
+        Pasien cahyo = new Pasien("3578010202850003", "Cahyo", Gender.LAKI_LAKI);
+        Pasien dita  = new Pasien("3578014404180004", "Dita", Gender.PEREMPUAN);
+        Pasien eko   = new Pasien("3578011212800005", "Eko", Gender.LAKI_LAKI);
 
         PoliUmum poliUmum = new PoliUmum("Poli Umum", dokterUmum);
         PoliGigi poliGigi = new PoliGigi("Poli Gigi", dokterGigi);
         PoliAnak poliAnak = new PoliAnak("Poli Anak", dokterAnak);
+        PoliPenyakitDalam poliDalam = new PoliPenyakitDalam("Poli Penyakit Dalam", dokterDalam);
 
         rs.tambahPoli(poliUmum);
         rs.tambahPoli(poliGigi);
         rs.tambahPoli(poliAnak);
+        rs.tambahPoli(poliDalam);
 
         // Keluhan diinput saat mendaftar, hari diisi otomatis dari tanggal sistem
         rs.tambahPasienKeAntrian(andi,  poliUmum, "Demam");
@@ -64,12 +70,13 @@ public class Main {
         rs.tambahPasienKeAntrian(cahyo, poliGigi, "Sakit gigi");
         rs.tambahPasienKeAntrian(andi,  poliGigi, "Gusi bengkak");  // Andi yang sama, poli lain
         rs.tambahPasienKeAntrian(dita,  poliAnak, "Demam");
+        rs.tambahPasienKeAntrian(eko,   poliDalam, "Nyeri Lambung Kronis");
 
         rs.tampilkanAntrian();
 
         // Polymorphism: tipe sama (Poli), perilaku berbeda tiap poli
         System.out.println("\n=== Pasien Masuk Ruangan ===");
-        Poli[] semuaPoli = { poliUmum, poliGigi, poliAnak };
+        Poli[] semuaPoli = { poliUmum, poliGigi, poliAnak, poliDalam };
         for (Poli poli : semuaPoli) {
             poli.panggilAntrian();
             poli.prosesPemeriksaan();

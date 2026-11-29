@@ -1,6 +1,5 @@
 package poli;
 
-import antrian.Antrian;
 import model.Dokter;
 import model.Pasien;
 
@@ -8,7 +7,7 @@ import model.Pasien;
  * Interface yang mendefinisikan layanan dasar sebuah poli.
  *
  * <p>Berisi method yang harus diimplementasikan oleh setiap kelas poli
- * (misalnya {@link PoliUmum}, {@link PoliGigi}, {@link PoliAnak}).
+ * (misalnya {@link PoliUmum}, {@link PoliGigi}, {@link PoliAnak}, {@link PoliPenyakitDalam}).
  * Dengan demikian, kode yang menggunakan poli dapat berinteraksi melalui
  * tipe {@code PoliService} tanpa bergantung pada implementasi spesifik.
  * </p>
@@ -16,23 +15,24 @@ import model.Pasien;
 public interface PoliService {
     /**
      * Memanggil pasien terdepan untuk masuk ruangan.
-     * Implementasi biasanya menampilkan data pasien di console atau UI.
+     * Mengembalikan objek antrean yang dipanggil, atau null jika antrean kosong.
      */
     void panggilAntrian();
 
     /**
      * Melakukan pemeriksaan terhadap pasien yang sedang dipanggil.
-     * Implementasi biasanya mengeluarkan pasien dari antrean.
+     * Mengeluarkan pasien dari antrean.
      */
     void prosesPemeriksaan();
 
     /**
-     * Mendaftarkan pasien baru ke antrean poli.
+     * Mendaftarkan pasien baru ke antrean poli dan mengembalikan tiket antrean yang dibuat.
      *
      * @param pasien   pasien yang akan ditambahkan
      * @param keluhan  keluhan yang dirasakan pasien
+     * @return objek {@link antrian.Antrian} yang baru dimasukkan ke antrean
      */
-    void tambahPasienKeAntrian(Pasien pasien, String keluhan);
+    antrian.Antrian tambahPasienKeAntrian(Pasien pasien, String keluhan);
 
     /**
      * Mengembalikan nama poli (misalnya "Poli Umum").

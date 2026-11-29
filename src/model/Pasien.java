@@ -2,49 +2,62 @@ package model;
 
 /**
  * Menyimpan data identitas pasien.
- * <p>
- * Class ini berdiri sendiri (Single Responsibility): hanya berisi data pribadi,
- * tanpa logika antrean. Data kunjungan disimpan terpisah di {@link antrian.Antrian}.
+ * Merupakan subclass dari {@link Person} (Inheritance).
  *
  * @author Ragil Rohmat Dinata, Irtadho Zainul Falah, Prinsa Daffa Nanda A
- * @version 1.0
+ * @version 2.1
  */
-public class Pasien {
-    private String nik;
-    private String nama;
-    private String jenisKelamin;
+public class Pasien extends Person {
 
     /**
-     * Membuat objek pasien baru.
+     * Membuat objek pasien baru dengan enum Gender.
+     *
+     * @param nik    Nomor Induk Kependudukan pasien
+     * @param nama   nama lengkap pasien
+     * @param gender jenis kelamin pasien (Gender)
+     */
+    public Pasien(String nik, String nama, Gender gender) {
+        super(nik, nama, gender);
+        validasiNik(nik);
+    }
+
+    /**
+     * Overload constructor untuk kompatibilitas input berbasis String jenis kelamin.
      *
      * @param nik          Nomor Induk Kependudukan pasien
      * @param nama         nama lengkap pasien
      * @param jenisKelamin jenis kelamin pasien ("Laki-laki" atau "Perempuan")
      */
     public Pasien(String nik, String nama, String jenisKelamin) {
-        this.nik = nik;
-        this.nama = nama;
-        this.jenisKelamin = jenisKelamin;
+        this(nik, nama, Gender.fromString(jenisKelamin));
+    }
+
+    private void validasiNik(String nik) {
+        if (nik == null || nik.trim().isEmpty()) {
+            throw new IllegalArgumentException("NIK pasien wajib diisi!");
+        }
     }
 
     /**
-     * Mengambil NIK pasien.
+     * Mengambil NIK pasien (alias untuk getId()).
      *
      * @return NIK pasien
      */
-    public String getNik() { return nik; }
+    public String getNik() {
+        return getId();
+    }
 
     /**
-     * Mengambil nama pasien.
+     * Mengambil jenis kelamin pasien dalam bentuk teks.
      *
-     * @return nama pasien
+     * @return string jenis kelamin
      */
-    public String getNama() { return nama; }
+    public String getJenisKelamin() {
+        return gender != null ? gender.getLabel() : "";
+    }
 
-    /**
-     * Mengambil jenis kelamin pasien.
-     *
-     * @return jenis kelamin pasien
-     */
-    public String getJenisKelamin() { return jenisKelamin; }
+    @Override
+    public String getDeskripsiPeran() {
+        return "Pasien Rumah Sakit [NIK: " + getId() + ", Nama: " + getNama() + "]";
+    }
 }

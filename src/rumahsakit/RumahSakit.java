@@ -1,5 +1,6 @@
 package rumahsakit;
 
+import antrian.Antrian;
 import java.util.ArrayList;
 import java.util.List;
 import model.Pasien;
@@ -13,7 +14,7 @@ import poli.Poli;
  * meneruskan perintah pendaftaran serta monitoring ke tiap poli.
  *
  * @author Ragil Rohmat Dinata, Irtadho Zainul Falah, Prinsa Daffa Nanda A
- * @version 1.0
+ * @version 2.1
  */
 public class RumahSakit {
     private static RumahSakit instance;
@@ -44,18 +45,28 @@ public class RumahSakit {
      * @param poli poli yang ditambahkan
      */
     public void tambahPoli(Poli poli) {
-        daftarPoli.add(poli);
+        if (poli != null && !daftarPoli.contains(poli)) {
+            daftarPoli.add(poli);
+        }
     }
 
     /**
-     * Mendaftarkan pasien ke antrean poli tujuan.
+     * Mendaftarkan pasien ke antrean poli tujuan dan mengembalikan objek Antrian tunggal yang dibuat.
      *
      * @param pasien  pasien yang mendaftar
      * @param poli    poli tujuan
      * @param keluhan keluhan pasien
+     * @return tiket {@link Antrian} yang sah
      */
-    public void tambahPasienKeAntrian(Pasien pasien, Poli poli, String keluhan) {
-        poli.tambahPasienKeAntrian(pasien, keluhan);
+    public Antrian tambahPasienKeAntrian(Pasien pasien, Poli poli, String keluhan) {
+        if (poli == null) {
+            throw new IllegalArgumentException("Poli tujuan tidak boleh null!");
+        }
+        return poli.tambahPasienKeAntrian(pasien, keluhan);
+    }
+
+    public List<Poli> getDaftarPoli() {
+        return daftarPoli;
     }
 
     /** Menampilkan antrean seluruh poli (monitoring terpusat). */

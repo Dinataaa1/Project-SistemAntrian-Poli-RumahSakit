@@ -1,6 +1,8 @@
 package poli;
 
 import antrian.Antrian;
+import antrian.StatusAntrian;
+import java.util.Collections;
 import java.util.LinkedList;
 import java.util.Queue;
 import model.Dokter;
@@ -15,7 +17,7 @@ import model.Pasien;
  * kekhasan poli masing-masing (polimorfisme).
  *
  * @author Ragil Rohmat Dinata, Irtadho Zainul Falah, Prinsa Daffa Nanda A
- * @version 1.0
+ * @version 2.1
  */
 public abstract class Poli implements PoliService {
     /** Nama poli, misalnya "Poli Umum". */
@@ -34,7 +36,13 @@ public abstract class Poli implements PoliService {
      * @param dokter   dokter penanggung jawab
      */
     public Poli(String namaPoli, Dokter dokter) {
-        this.namaPoli = namaPoli;
+        if (namaPoli == null || namaPoli.trim().isEmpty()) {
+            throw new IllegalArgumentException("Nama poli tidak boleh kosong!");
+        }
+        if (dokter == null) {
+            throw new IllegalArgumentException("Dokter penanggung jawab poli tidak boleh null!");
+        }
+        this.namaPoli = namaPoli.trim();
         this.dokter = dokter;
     }
 
@@ -44,13 +52,19 @@ public abstract class Poli implements PoliService {
      *
      * @param pasien  pasien yang mendaftar
      * @param keluhan keluhan pasien
+     * @return objek {@link Antrian} yang dibuat dan disimpan ke antrean
      */
-    public void tambahPasienKeAntrian(Pasien pasien, String keluhan) {
+    @Override
+    public Antrian tambahPasienKeAntrian(Pasien pasien, String keluhan) {
+        if (pasien == null) {
+            throw new IllegalArgumentException("Pasien tidak boleh null!");
+        }
         nomorTerakhir++;
-        daftarAntrian.add(new Antrian(nomorTerakhir, pasien, keluhan));
+        Antrian tiket = new Antrian(nomorTerakhir, pasien, keluhan);
+        daftarAntrian.add(tiket);
+        return tiket;
     }
 
-    /** Mencetak dokter dan seluruh antrean yang masih menunggu di poli ini. */
     public String getNamaPoli() {
         return namaPoli;
     }
@@ -58,6 +72,35 @@ public abstract class Poli implements PoliService {
     public Dokter getDokter() {
         return dokter;
     }
+
+    /**
+     * Mengambil antrean pasien saat ini (unmodifiable view untuk keamanan data).
+     *
+     * @return Queue antrean pasien
+     */
+    public Queue<Antrian> getDaftarAntrian() {
+        return daftarAntrian;
+    }
+
+    /**
+     * Mengambil pasien yang sedang berada di depan antrean tanpa mengeluarkannya.
+     *
+     * @return Antrian terdepan, atau null jika kosong
+     */
+    public Antrian peekAntrian() {
+        return daftarAntrian.peek();
+    }
+
+    /**
+     * Mengambil dan mengeluarkan pasien terdepan dari antrean.
+     *
+     * @return Antrian yang dikeluarkan, atau null jika kosong
+     */
+    public Antrian pollAntrian() {
+        return daftarAntrian.poll();
+    }
+
+    /** Mencetak dokter dan seluruh antrean yang masih menunggu di poli ini. */
     public void tampilkanAntrian() {
         System.out.println("[" + namaPoli + "] Dokter: " + dokter.getNamaDokter()
                 + " (" + dokter.getSpesialis() + ") " + dokter.getNip());
@@ -65,7 +108,7 @@ public abstract class Poli implements PoliService {
             System.out.println("   (antrian kosong)");
         }
         for (Antrian a : daftarAntrian) {
-            System.out.println("   No. " + a.getNomorAntrian() + " - " + a.getPasien().getNama());
+            System.out.println("   No. " + a.getNomorAntrian() + " - " + a.getPasien().getNama() + " [" + a.getStatus().getLabel() + "]");
         }
     }
 
@@ -73,11 +116,13 @@ public abstract class Poli implements PoliService {
      * Memanggil pasien terdepan masuk ruangan dan menampilkan datanya.
      * Pasien tidak dihapus dari antrean (memakai {@code peek()}).
      */
+    @Override
     public abstract void panggilAntrian();
 
     /**
      * Memeriksa pasien terdepan lalu mengeluarkannya dari antrean
      * (memakai {@code poll()}). Tidak melakukan apa-apa jika antrean kosong.
      */
+    @Override
     public abstract void prosesPemeriksaan();
 }

@@ -1,11 +1,14 @@
 package view;
 
 import antrian.Antrian;
+import antrian.StatusAntrian;
 import model.Dokter;
+import model.Gender;
 import model.Pasien;
 import poli.Poli;
 import poli.PoliAnak;
 import poli.PoliGigi;
+import poli.PoliPenyakitDalam;
 import poli.PoliUmum;
 import rumahsakit.RumahSakit;
 
@@ -23,6 +26,10 @@ import java.util.*;
 /**
  * Controller untuk UI Sistem Antrean Poliklinik Rumah Sakit.
  * Menghubungkan tampilan FXML dengan logika bisnis asli (RumahSakit, Poli, Pasien, Antrian).
+ * Menjamin keselarasan data antara model dan GUI (Single Source of Truth).
+ *
+ * @author Ragil Rohmat Dinata, Irtadho Zainul Falah, Prinsa Daffa Nanda A
+ * @version 2.1
  */
 public class TampilanController implements Initializable {
 
@@ -57,6 +64,7 @@ public class TampilanController implements Initializable {
     private PoliUmum poliUmum;
     private PoliGigi poliGigi;
     private PoliAnak poliAnak;
+    private PoliPenyakitDalam poliPenyakitDalam;
     private Map<String, Poli> poliMap = new LinkedHashMap<>();
     private Map<String, String> dokterInfoMap = new HashMap<>();
 
@@ -77,32 +85,40 @@ public class TampilanController implements Initializable {
     private void initSistemDanModel() {
         rs = RumahSakit.getInstance();
 
-        Dokter dokterUmum = new Dokter("dr. Budi", "Dokter Umum", "198501012010011001");
-        Dokter dokterGigi = new Dokter("drg. Sari", "Dokter Gigi", "198703152012022002");
-        Dokter dokterAnak = new Dokter("dr. Rina, Sp.A", "Spesialis Anak", "198906202014032003");
+        Dokter dokterUmum = new Dokter("dr. Budi", "Dokter Umum", "198501012010011001", Gender.LAKI_LAKI);
+        Dokter dokterGigi = new Dokter("drg. Sari", "Dokter Gigi", "198703152012022002", Gender.PEREMPUAN);
+        Dokter dokterAnak = new Dokter("dr. Rina, Sp.A", "Spesialis Anak", "198906202014032003", Gender.PEREMPUAN);
+        Dokter dokterDalam = new Dokter("dr. Hendra, Sp.PD", "Spesialis Penyakit Dalam", "198205122008011004", Gender.LAKI_LAKI);
 
         poliUmum = new PoliUmum("Poli Umum", dokterUmum);
         poliGigi = new PoliGigi("Poli Gigi", dokterGigi);
         poliAnak = new PoliAnak("Poli Anak", dokterAnak);
+        poliPenyakitDalam = new PoliPenyakitDalam("Poli Penyakit Dalam", dokterDalam);
 
         rs.tambahPoli(poliUmum);
         rs.tambahPoli(poliGigi);
         rs.tambahPoli(poliAnak);
+        rs.tambahPoli(poliPenyakitDalam);
 
         poliMap.put("Poli Umum", poliUmum);
         poliMap.put("Poli Gigi", poliGigi);
         poliMap.put("Poli Anak", poliAnak);
+        poliMap.put("Poli Penyakit Dalam", poliPenyakitDalam);
 
         dokterInfoMap.put("Poli Umum", "dr. Budi (Dokter Umum) - NIP: 198501012010011001");
         dokterInfoMap.put("Poli Gigi", "drg. Sari (Dokter Gigi) - NIP: 198703152012022002");
         dokterInfoMap.put("Poli Anak", "dr. Rina, Sp.A (Spesialis Anak) - NIP: 198906202014032003");
+        dokterInfoMap.put("Poli Penyakit Dalam", "dr. Hendra, Sp.PD (Spesialis Penyakit Dalam) - NIP: 198205122008011004");
     }
 
     /**
      * Inisialisasi pilihan dropdown ComboBox.
      */
     private void initFormComponents() {
-        comboJenisKelamin.setItems(FXCollections.observableArrayList("Laki-laki", "Perempuan"));
+        comboJenisKelamin.setItems(FXCollections.observableArrayList(
+                Gender.LAKI_LAKI.getLabel(), 
+                Gender.PEREMPUAN.getLabel()
+        ));
         comboJenisKelamin.getSelectionModel().selectFirst();
 
         ObservableList<String> daftarPoliList = FXCollections.observableArrayList(poliMap.keySet());
@@ -138,11 +154,11 @@ public class TampilanController implements Initializable {
                     setStyle("");
                 } else {
                     setText(item);
-                    if (item.equalsIgnoreCase("Menunggu")) {
+                    if (item.equalsIgnoreCase(StatusAntrian.MENUNGGU.getLabel())) {
                         setStyle("-fx-text-fill: #b45309; -fx-font-weight: bold;");
-                    } else if (item.equalsIgnoreCase("Sedang Diperiksa")) {
+                    } else if (item.equalsIgnoreCase(StatusAntrian.SEDANG_DIPERIKSA.getLabel())) {
                         setStyle("-fx-text-fill: #1d4ed8; -fx-font-weight: bold;");
-                    } else if (item.equalsIgnoreCase("Selesai")) {
+                    } else if (item.equalsIgnoreCase(StatusAntrian.SELESAI.getLabel())) {
                         setStyle("-fx-text-fill: #059669; -fx-font-weight: bold;");
                     } else {
                         setStyle("-fx-text-fill: #475569;");
@@ -158,34 +174,29 @@ public class TampilanController implements Initializable {
      * Memuat data antrean awal sesuai skenario Main.java agar status selaras dengan alur proyek.
      */
     private void preloadDataAwal() {
-        Pasien andi  = new Pasien("3578010101900001", "Andi", "Laki-laki");
-        Pasien bunga = new Pasien("3578015505920002", "Bunga", "Perempuan");
-        Pasien cahyo = new Pasien("3578010202850003", "Cahyo", "Laki-laki");
-        Pasien dita  = new Pasien("3578014404180004", "Dita", "Perempuan");
+        Pasien andi  = new Pasien("3578010101900001", "Andi", Gender.LAKI_LAKI);
+        Pasien bunga = new Pasien("3578015505920002", "Bunga", Gender.PEREMPUAN);
+        Pasien cahyo = new Pasien("3578010202850003", "Cahyo", Gender.LAKI_LAKI);
+        Pasien dita  = new Pasien("3578014404180004", "Dita", Gender.PEREMPUAN);
+        Pasien eko   = new Pasien("3578011212800005", "Eko", Gender.LAKI_LAKI);
 
         daftarkanPasienInternal(andi, poliUmum, "Poli Umum", "Demam");
         daftarkanPasienInternal(bunga, poliUmum, "Poli Umum", "Batuk");
         daftarkanPasienInternal(cahyo, poliGigi, "Poli Gigi", "Sakit gigi");
         daftarkanPasienInternal(andi,  poliGigi, "Poli Gigi", "Gusi bengkak");
         daftarkanPasienInternal(dita,  poliAnak, "Poli Anak", "Demam");
+        daftarkanPasienInternal(eko,   poliPenyakitDalam, "Poli Penyakit Dalam", "Nyeri Lambung / Maag Akut");
     }
 
-    private void daftarkanPasienInternal(Pasien pasien, Poli targetPoli, String namaPoli, String keluhan) {
-        rs.tambahPasienKeAntrian(pasien, targetPoli, keluhan);
-        int nomorUrut = hitungNomorUrut(namaPoli);
-        Antrian tiket = new Antrian(nomorUrut, pasien, keluhan);
-        AntrianRow row = new AntrianRow(tiket, namaPoli, targetPoli, "Menunggu");
+    /**
+     * Mendaftarkan pasien ke model Poli dan menyimpan referensi tiket Antrian tunggal ke GUI.
+     * Mencegah duplikasi objek Antrian (Single Source of Truth).
+     */
+    private Antrian daftarkanPasienInternal(Pasien pasien, Poli targetPoli, String namaPoli, String keluhan) {
+        Antrian tiketAsli = rs.tambahPasienKeAntrian(pasien, targetPoli, keluhan);
+        AntrianRow row = new AntrianRow(tiketAsli, namaPoli, targetPoli);
         listAntrianTabel.add(row);
-    }
-
-    private int hitungNomorUrut(String namaPoli) {
-        int count = 0;
-        for (AntrianRow r : listAntrianTabel) {
-            if (r.getPoli().equalsIgnoreCase(namaPoli)) {
-                count++;
-            }
-        }
-        return count + 1;
+        return tiketAsli;
     }
 
     /**
@@ -197,7 +208,7 @@ public class TampilanController implements Initializable {
             lblDokterInfo.setText(dokterInfoMap.getOrDefault(poliTerpilih, "-"));
 
             // Cek apakah ada pasien yang sedang dipanggil di poli ini
-            AntrianRow aktif = cariPasienStatus(poliTerpilih, "Sedang Diperiksa");
+            AntrianRow aktif = cariPasienStatus(poliTerpilih, StatusAntrian.SEDANG_DIPERIKSA);
             if (aktif != null) {
                 lblNomorAntrian.setText(aktif.getKodeAntrian());
                 lblPasienAktif.setText(aktif.getNama() + " (" + aktif.getKeluhan() + ")");
@@ -239,10 +250,7 @@ public class TampilanController implements Initializable {
             return;
         }
 
-        boolean nikSudahAda = listAntrianTabel.stream()
-                .anyMatch(row -> row.getNik().equalsIgnoreCase(nik) 
-                        && !row.getStatus().equalsIgnoreCase("Selesai"));
-
+        // Cek apakah pasien yang sama sudah pernah mendaftar di poli ini hari ini
         boolean sudahPernahDaftarDiPoliIni = listAntrianTabel.stream()
                 .anyMatch(row -> row.getNik().equalsIgnoreCase(nik) 
                         && row.getPoli().equalsIgnoreCase(namaPoli));
@@ -261,24 +269,29 @@ public class TampilanController implements Initializable {
             return;
         }
 
-        Pasien pasienBaru = new Pasien(nik, nama, jk);
-        daftarkanPasienInternal(pasienBaru, targetPoli, namaPoli, keluhan);
+        try {
+            Gender genderDipilih = Gender.fromString(jk);
+            Pasien pasienBaru = new Pasien(nik, nama, genderDipilih);
+            daftarkanPasienInternal(pasienBaru, targetPoli, namaPoli, keluhan);
 
-        // Ambil baris antrean terakhir untuk info kode
-        AntrianRow barisTerakhir = listAntrianTabel.get(listAntrianTabel.size() - 1);
+            // Ambil baris antrean terakhir untuk info kode
+            AntrianRow barisTerakhir = listAntrianTabel.get(listAntrianTabel.size() - 1);
 
-        // Reset form input
-        txtNik.clear();
-        txtNamaPasien.clear();
-        txtKeluhan.clear();
+            // Reset form input
+            txtNik.clear();
+            txtNamaPasien.clear();
+            txtKeluhan.clear();
 
-        tampilkanInformasi("Pendaftaran Berhasil", 
-                "Pasien " + nama + " berhasil didaftarkan!\nNomor Antrean: " + barisTerakhir.getKodeAntrian() + " (" + namaPoli + ")");
+            tampilkanInformasi("Pendaftaran Berhasil", 
+                    "Pasien " + nama + " berhasil didaftarkan!\nNomor Antrean: " + barisTerakhir.getKodeAntrian() + " (" + namaPoli + ")");
+        } catch (IllegalArgumentException e) {
+            tampilkanPeringatan("Validasi Gagal", e.getMessage());
+        }
     }
 
     /**
      * Event Handler: Panggil Antrean Berikutnya.
-     * Menjalankan poli.panggilAntrian() sesuai logika polimorfik aslinya.
+     * Mengambil pasien terdepan dari Queue poli dan mengubah status menjadi SEDANG_DIPERIKSA.
      */
     @FXML
     public void handlePanggilAntrian(ActionEvent event) {
@@ -288,8 +301,17 @@ public class TampilanController implements Initializable {
         Poli targetPoli = poliMap.get(poliTerpilih);
         if (targetPoli == null) return;
 
+        // Validasi: Cek apakah masih ada pasien yang sedang diperiksa di poli ini
+        AntrianRow pasienAktif = cariPasienStatus(poliTerpilih, StatusAntrian.SEDANG_DIPERIKSA);
+        if (pasienAktif != null) {
+            tampilkanPeringatan("Panggilan Ditolak", 
+                    "Pasien " + pasienAktif.getNama() + " (" + pasienAktif.getKodeAntrian() + ") masih dalam status Sedang Diperiksa!\n"
+                    + "Selesaikan terlebih dahulu pemeriksaan pasien ini sebelum memanggil pasien berikutnya.");
+            return;
+        }
+
         // Cari pasien status "Menunggu" pertama di poli ini (FIFO)
-        AntrianRow antrianBerikutnya = cariPasienStatus(poliTerpilih, "Menunggu");
+        AntrianRow antrianBerikutnya = cariPasienStatus(poliTerpilih, StatusAntrian.MENUNGGU);
 
         if (antrianBerikutnya == null) {
             // Jalankan method asli poli untuk mencetak pesan console
@@ -302,8 +324,8 @@ public class TampilanController implements Initializable {
         System.out.println("\n[Sistem UI memanggil antrean]:");
         targetPoli.panggilAntrian();
 
-        // Update status di UI
-        antrianBerikutnya.setStatus("Sedang Diperiksa");
+        // Update status di UI & model sekaligus
+        antrianBerikutnya.setStatus(StatusAntrian.SEDANG_DIPERIKSA);
         pasienSedangDipanggil = antrianBerikutnya;
 
         lblNomorAntrian.setText(antrianBerikutnya.getKodeAntrian());
@@ -314,7 +336,7 @@ public class TampilanController implements Initializable {
 
     /**
      * Event Handler: Proses Pemeriksaan.
-     * Menjalankan poli.prosesPemeriksaan() sesuai logika polimorfik aslinya.
+     * Mengeluarkan pasien terdepan dari Queue poli dan mengubah status menjadi SELESAI.
      */
     @FXML
     public void handleProsesPemeriksaan(ActionEvent event) {
@@ -324,27 +346,25 @@ public class TampilanController implements Initializable {
         Poli targetPoli = poliMap.get(poliTerpilih);
         if (targetPoli == null) return;
 
-        // Pasien yang sedang dipanggil atau pasien pertama yang menunggu
+        // Pasien yang diproses wajib pasien yang sedang diperiksa/dipanggil saat ini
         AntrianRow pasienDiproses = pasienSedangDipanggil;
         if (pasienDiproses == null || !pasienDiproses.getPoli().equalsIgnoreCase(poliTerpilih)) {
-            pasienDiproses = cariPasienStatus(poliTerpilih, "Sedang Diperiksa");
+            pasienDiproses = cariPasienStatus(poliTerpilih, StatusAntrian.SEDANG_DIPERIKSA);
         }
 
         if (pasienDiproses == null) {
-            pasienDiproses = cariPasienStatus(poliTerpilih, "Menunggu");
-        }
-
-        if (pasienDiproses == null) {
-            tampilkanPeringatan("Pemeriksaan", "Tidak ada pasien yang dapat diproses di " + poliTerpilih);
+            tampilkanPeringatan("Pemeriksaan Ditolak", 
+                    "Belum ada pasien yang sedang dipanggil di " + poliTerpilih + "!\n"
+                    + "Silakan tekan tombol 'Panggil Antrean Berikutnya' terlebih dahulu.");
             return;
         }
 
-        // Jalankan method asli poli (mencetak pemeriksaan polimorfik ke konsol)
+        // Jalankan method asli poli (mengeluarkan dari queue dan mencetak pemeriksaan polimorfik ke konsol)
         System.out.println("\n[Sistem UI memproses pemeriksaan]:");
         targetPoli.prosesPemeriksaan();
 
-        // Update status di UI menjadi Selesai
-        pasienDiproses.setStatus("Selesai");
+        // Update status di UI dan Model menjadi SELESAI
+        pasienDiproses.setStatus(StatusAntrian.SELESAI);
         pasienSedangDipanggil = null;
 
         lblNomorAntrian.setText("-");
@@ -355,9 +375,9 @@ public class TampilanController implements Initializable {
                 "Pemeriksaan pasien " + pasienDiproses.getNama() + " (" + pasienDiproses.getKodeAntrian() + ") di " + poliTerpilih + " telah selesai.");
     }
 
-    private AntrianRow cariPasienStatus(String namaPoli, String status) {
+    private AntrianRow cariPasienStatus(String namaPoli, StatusAntrian status) {
         for (AntrianRow row : listAntrianTabel) {
-            if (row.getPoli().equalsIgnoreCase(namaPoli) && row.getStatus().equalsIgnoreCase(status)) {
+            if (row.getPoli().equalsIgnoreCase(namaPoli) && row.getStatusEnum() == status) {
                 return row;
             }
         }
