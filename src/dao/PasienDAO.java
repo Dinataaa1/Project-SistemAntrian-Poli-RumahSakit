@@ -21,6 +21,15 @@ public interface PasienDAO {
      */
     void simpan(Pasien pasien) throws SQLException;
 
+    /** Memperbarui nama dan jenis kelamin tanpa mengubah NIK. */
+    boolean ubah(Pasien pasien) throws SQLException;
+
+    /** True bila pasien pernah memiliki tiket antrean, termasuk tiket batal. */
+    boolean memilikiRiwayatAntrian(String nik) throws SQLException;
+
+    /** Menghapus hanya jika pasien tidak memiliki riwayat; false bila tidak ditemukan/terlindungi. */
+    boolean hapus(String nik) throws SQLException;
+
     /**
      * Mencari data pasien berdasarkan NIK (Primary Key).
      *

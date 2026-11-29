@@ -12,6 +12,8 @@ import dao.PoliDAO;
 import dao.PoliDAOImpl;
 import database.DatabaseConnection;
 import model.Pasien;
+import model.Dokter;
+import model.Gender;
 import poli.Poli;
 
 import java.sql.SQLException;
@@ -19,6 +21,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -89,6 +92,12 @@ public class RumahSakit {
         }
     }
 
+    /** Mencari pasien terdaftar berdasarkan NIK melalui lapisan DAO. */
+    public synchronized Pasien cariPasienBerdasarkanNik(String nik) throws SQLException {
+        Pasien.validasiNik(nik);
+        return pasienDAO.cariBerdasarkanNik(nik.trim());
+    }
+
     /**
      * Memulihkan seluruh antrean hari ini dari SQLite:
      * - Antrean MENUNGGU dipulihkan ke Queue poli secara FIFO (diurutkan nomor_antrian ASC).
@@ -152,7 +161,17 @@ public class RumahSakit {
         }
 
         // 1. Simpan ke database via DAO secara atomik (Database-First)
-        Antrian tiketSah = antrianDAO.daftarAntrianBaru(pasien, idPoli, keluhan, tanggal);
+        Antrian tiketSah;
+        try {
+            tiketSah = antrianDAO.daftarAntrianBaru(pasien, idPoli, keluhan, tanggal);
+        } catch (SQLException e) {
+            String detail = e.getMessage() == null ? "" : e.getMessage().toLowerCase(Locale.ROOT);
+            if (detail.contains("idx_antrian_unik_harian")
+                    || detail.contains("unique constraint failed: antrian.nik_pasien, antrian.id_poli, antrian.tanggal")) {
+                throw new SQLException("Pasien sudah terdaftar pada poli ini untuk tanggal tersebut.", e);
+            }
+            throw e;
+        }
 
         // 2. Masukkan ke Queue poli in-memory setelah transaksi database sukses
         poli.masukkanKeQueue(tiketSah);
@@ -267,6 +286,247 @@ public class RumahSakit {
         }
 
         return true;
+    }
+
+    // ===== Pengelolaan data master =====
+
+    public synchronized List<Pasien> ambilSemuaPasien() throws SQLException {
+        return pasienDAO.ambilSemua();
+    }
+
+    public synchronized List<Dokter> ambilSemuaDokter() throws SQLException {
+        return dokterDAO.ambilSemua();
+    }
+
+    public synchronized List<Poli> ambilSemuaPoli() throws SQLException {
+        return poliDAO.ambilSemuaPoli();
+    }
+
+    public synchronized void tambahPasien(Pasien pasien) throws SQLException {
+        validasiPasien(pasien);
+        if (pasienDAO.cariBerdasarkanNik(pasien.getNik()) != null) {
+            throw new IllegalArgumentException("NIK tersebut sudah terdaftar.");
+        }
+        try {
+            pasienDAO.simpan(pasien);
+        } catch (SQLException e) {
+            throw konflikData(e, "NIK sudah digunakan pasien lain.");
+        }
+    }
+
+    public synchronized void tambahPasien(String nik, String nama, Gender gender) throws SQLException {
+        Pasien.validasiNik(nik);
+        tambahPasien(new Pasien(nik, nama, gender));
+    }
+
+    public synchronized void ubahPasien(String nik, String nama, Gender gender) throws SQLException {
+        Pasien.validasiNik(nik);
+        Pasien pasien = new Pasien(nik, nama, gender);
+        if (pasienDAO.cariBerdasarkanNik(nik) == null) {
+            throw new IllegalStateException("Pasien tidak ditemukan.");
+        }
+        if (!pasienDAO.ubah(pasien)) {
+            throw new IllegalStateException("Data pasien tidak berhasil diperbarui.");
+        }
+    }
+
+    public synchronized void hapusPasien(String nik) throws SQLException {
+        Pasien.validasiNik(nik);
+        if (pasienDAO.cariBerdasarkanNik(nik) == null) {
+            throw new IllegalStateException("Pasien tidak ditemukan.");
+        }
+        if (pasienDAO.memilikiRiwayatAntrian(nik)) {
+            throw new IllegalStateException("Pasien tidak dapat dihapus karena memiliki riwayat antrean.");
+        }
+        if (!pasienDAO.hapus(nik)) {
+            throw new IllegalStateException("Pasien tidak dapat dihapus karena sudah memiliki riwayat antrean.");
+        }
+    }
+
+    public synchronized void tambahDokter(Dokter dokter) throws SQLException {
+        validasiDokter(dokter);
+        if (dokterDAO.cariBerdasarkanNip(dokter.getNip()) != null) {
+            throw new IllegalArgumentException("NIP tersebut sudah terdaftar.");
+        }
+        try {
+            dokterDAO.simpan(dokter);
+        } catch (SQLException e) {
+            throw konflikData(e, "NIP sudah digunakan dokter lain.");
+        }
+    }
+
+    public synchronized void tambahDokter(String nama, String spesialisasi, String nip, Gender gender) throws SQLException {
+        Dokter.validasiNip(nip);
+        validasiTeks(nama, "Nama dokter");
+        validasiTeks(spesialisasi, "Spesialisasi");
+        if (gender == null) throw new IllegalArgumentException("Jenis kelamin dokter wajib dipilih.");
+        tambahDokter(new Dokter(nama, spesialisasi, nip, gender));
+    }
+
+    public synchronized void ubahDokter(String nip, String nama, String spesialisasi, Gender gender) throws SQLException {
+        Dokter.validasiNip(nip);
+        Dokter dokter = new Dokter(nama, spesialisasi, nip, gender);
+        if (dokterDAO.cariBerdasarkanNip(nip) == null) {
+            throw new IllegalStateException("Dokter tidak ditemukan.");
+        }
+        if (!dokterDAO.ubah(dokter)) {
+            throw new IllegalStateException("Data dokter tidak berhasil diperbarui.");
+        }
+        Dokter dokterTersimpan = dokterDAO.cariBerdasarkanNip(nip);
+        for (Poli poli : daftarPoli) {
+            if (poli.getDokter().getNip().equals(nip)) poli.setDokter(dokterTersimpan);
+        }
+    }
+
+    public synchronized void hapusDokter(String nip) throws SQLException {
+        Dokter.validasiNip(nip);
+        if (dokterDAO.cariBerdasarkanNip(nip) == null) {
+            throw new IllegalStateException("Dokter tidak ditemukan.");
+        }
+        if (dokterDAO.digunakanOlehPoli(nip)) {
+            throw new IllegalStateException("Dokter tidak dapat dihapus karena masih ditugaskan pada poli.");
+        }
+        if (!dokterDAO.hapus(nip)) {
+            throw new IllegalStateException("Dokter tidak dapat dihapus karena sedang digunakan oleh poli.");
+        }
+    }
+
+    public synchronized void tambahPoli(String kodePoli, String namaPoli, String nipDokter) throws SQLException {
+        String kode = validasiKodePoli(kodePoli);
+        String nama = validasiTeks(namaPoli, "Nama poli");
+        Dokter dokter = validasiDokterPoli(nipDokter);
+        if (poliDAO.ambilIdPoliBerdasarkanKode(kode) != -1) {
+            throw new IllegalArgumentException("Kode poli tersebut sudah digunakan.");
+        }
+        if (poliDAO.ambilIdPoliBerdasarkanNama(nama) != -1) {
+            throw new IllegalArgumentException("Nama poli tersebut sudah digunakan.");
+        }
+        try {
+            poliDAO.simpan(kode, nama, dokter.getNip());
+            Poli tersimpan = poliDAO.cariBerdasarkanKode(kode);
+            if (tersimpan == null) throw new SQLException("Data poli tersimpan tetapi tidak dapat dibaca kembali.");
+            masukkanCachePoli(tersimpan);
+        } catch (SQLException e) {
+            throw konflikData(e, "Kode atau nama poli sudah digunakan, atau dokter tidak lagi tersedia.");
+        }
+    }
+
+    /** Kode poli sengaja tidak menjadi parameter agar identitasnya tidak dapat diubah. */
+    public synchronized void ubahPoli(int idPoli, String namaPoli, String nipDokter) throws SQLException {
+        String nama = validasiTeks(namaPoli, "Nama poli");
+        Dokter dokter = validasiDokterPoli(nipDokter);
+        Poli poliLama = poliDAO.cariBerdasarkanId(idPoli);
+        if (poliLama == null) throw new IllegalStateException("Poli tidak ditemukan.");
+
+        int idNamaTerpakai = poliDAO.ambilIdPoliBerdasarkanNama(nama);
+        if (idNamaTerpakai != -1 && idNamaTerpakai != idPoli) {
+            throw new IllegalArgumentException("Nama poli tersebut sudah digunakan.");
+        }
+        if (!poliLama.getNamaPoli().equals(nama) && poliDAO.memilikiRiwayatAntrian(idPoli)) {
+            throw new IllegalStateException("Nama poli tidak dapat diubah karena poli memiliki riwayat antrean.");
+        }
+        try {
+            if (!poliDAO.ubah(idPoli, nama, dokter.getNip())) {
+                throw new IllegalStateException("Data poli tidak berhasil diperbarui.");
+            }
+            Poli tersimpan = poliDAO.cariBerdasarkanId(idPoli);
+            perbaruiCachePoli(tersimpan);
+        } catch (SQLException e) {
+            throw konflikData(e, "Nama poli sudah digunakan atau dokter tidak lagi tersedia.");
+        }
+    }
+
+    public synchronized void hapusPoli(int idPoli) throws SQLException {
+        Poli poli = poliDAO.cariBerdasarkanId(idPoli);
+        if (poli == null) throw new IllegalStateException("Poli tidak ditemukan.");
+        if (poliDAO.memilikiRiwayatAntrian(idPoli)) {
+            throw new IllegalStateException("Poli tidak dapat dihapus karena memiliki riwayat antrean.");
+        }
+        Poli poliCache = mapPoliBerdasarkanId.get(idPoli);
+        if (poliDAO.memilikiAntrianAktif(idPoli)
+                || (poliCache != null && (poliCache.getPasienSedangDiperiksa() != null
+                || !poliCache.getDaftarAntrian().isEmpty()))) {
+            throw new IllegalStateException("Poli tidak dapat dihapus karena masih memiliki antrean aktif.");
+        }
+        if (!poliDAO.hapus(idPoli)) {
+            throw new IllegalStateException("Poli tidak dapat dihapus karena memiliki riwayat antrean.");
+        }
+        hapusDariCachePoli(idPoli);
+    }
+
+    private static void validasiPasien(Pasien pasien) {
+        if (pasien == null) throw new IllegalArgumentException("Data pasien wajib diisi.");
+        Pasien.validasiNik(pasien.getNik());
+        validasiTeks(pasien.getNama(), "Nama pasien");
+        if (pasien.getGender() == null) throw new IllegalArgumentException("Jenis kelamin pasien wajib dipilih.");
+    }
+
+    private static void validasiDokter(Dokter dokter) {
+        if (dokter == null) throw new IllegalArgumentException("Data dokter wajib diisi.");
+        Dokter.validasiNip(dokter.getNip());
+        validasiTeks(dokter.getNamaDokter(), "Nama dokter");
+        validasiTeks(dokter.getSpesialis(), "Spesialisasi");
+        if (dokter.getGender() == null) throw new IllegalArgumentException("Jenis kelamin dokter wajib dipilih.");
+    }
+
+    private Dokter validasiDokterPoli(String nip) throws SQLException {
+        Dokter.validasiNip(nip);
+        Dokter dokter = dokterDAO.cariBerdasarkanNip(nip.trim());
+        if (dokter == null) throw new IllegalArgumentException("Dokter penanggung jawab tidak ditemukan.");
+        return dokter;
+    }
+
+    private static String validasiKodePoli(String kodePoli) {
+        if (kodePoli == null) throw new IllegalArgumentException("Kode poli wajib dipilih.");
+        String kode = kodePoli.trim().toUpperCase(Locale.ROOT);
+        if (!List.of("UMUM", "GIGI", "ANAK", "PENYAKIT_DALAM").contains(kode)) {
+            throw new IllegalArgumentException("Kode poli harus UMUM, GIGI, ANAK, atau PENYAKIT_DALAM.");
+        }
+        return kode;
+    }
+
+    private static String validasiTeks(String nilai, String namaBidang) {
+        if (nilai == null || nilai.trim().isEmpty()) {
+            throw new IllegalArgumentException(namaBidang + " wajib diisi.");
+        }
+        return nilai.trim();
+    }
+
+    private static SQLException konflikData(SQLException e, String pesan) {
+        String detail = e.getMessage() != null ? e.getMessage().toLowerCase(Locale.ROOT) : "";
+        if (detail.contains("unique constraint") || detail.contains("primary key")) {
+            return new SQLException(pesan, e);
+        }
+        if (detail.contains("foreign key constraint")) {
+            return new SQLException("Relasi data tidak valid atau masih digunakan oleh data lain.", e);
+        }
+        return e;
+    }
+
+    private void masukkanCachePoli(Poli poli) {
+        daftarPoli.add(poli);
+        mapPoliBerdasarkanNama.put(poli.getNamaPoli(), poli);
+        mapPoliBerdasarkanId.put(poli.getIdPoli(), poli);
+    }
+
+    private void perbaruiCachePoli(Poli poliTersimpan) {
+        Poli poliAktif = mapPoliBerdasarkanId.get(poliTersimpan.getIdPoli());
+        if (poliAktif == null) {
+            masukkanCachePoli(poliTersimpan);
+            return;
+        }
+        mapPoliBerdasarkanNama.remove(poliAktif.getNamaPoli());
+        poliAktif.setNamaPoli(poliTersimpan.getNamaPoli());
+        poliAktif.setDokter(poliTersimpan.getDokter());
+        mapPoliBerdasarkanNama.put(poliAktif.getNamaPoli(), poliAktif);
+    }
+
+    private void hapusDariCachePoli(int idPoli) {
+        Poli dihapus = mapPoliBerdasarkanId.remove(idPoli);
+        if (dihapus != null) {
+            mapPoliBerdasarkanNama.remove(dihapus.getNamaPoli());
+            daftarPoli.remove(dihapus);
+        }
     }
 
     public List<Poli> getDaftarPoli() {

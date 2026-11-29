@@ -64,6 +64,43 @@ public class PasienDAOImpl implements PasienDAO {
     }
 
     @Override
+    public boolean ubah(Pasien pasien) throws SQLException {
+        if (pasien == null) throw new IllegalArgumentException("Objek pasien tidak boleh null!");
+        Pasien.validasiNik(pasien.getNik());
+        String sql = "UPDATE pasien SET nama = ?, jenis_kelamin = ? WHERE nik = ?;";
+        try (PreparedStatement ps = getActiveConnection().prepareStatement(sql)) {
+            ps.setString(1, pasien.getNama().trim());
+            ps.setString(2, pasien.getGender().getLabel());
+            ps.setString(3, pasien.getNik());
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    @Override
+    public boolean memilikiRiwayatAntrian(String nik) throws SQLException {
+        return adaReferensi("SELECT EXISTS(SELECT 1 FROM antrian WHERE nik_pasien = ?)", nik);
+    }
+
+    @Override
+    public boolean hapus(String nik) throws SQLException {
+        String sql = "DELETE FROM pasien WHERE nik = ? "
+                + "AND NOT EXISTS (SELECT 1 FROM antrian WHERE nik_pasien = pasien.nik);";
+        try (PreparedStatement ps = getActiveConnection().prepareStatement(sql)) {
+            ps.setString(1, nik);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    private boolean adaReferensi(String sql, String id) throws SQLException {
+        try (PreparedStatement ps = getActiveConnection().prepareStatement(sql)) {
+            ps.setString(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) != 0;
+            }
+        }
+    }
+
+    @Override
     public Pasien cariBerdasarkanNik(String nik) throws SQLException {
         if (nik == null || nik.trim().isEmpty()) {
             return null;

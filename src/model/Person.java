@@ -33,7 +33,11 @@ public abstract class Person {
         if (id == null || id.trim().isEmpty()) {
             throw new IllegalArgumentException("ID/Nomor identitas tidak boleh kosong!");
         }
-        this.id = id.trim();
+        String idBersih = id.trim();
+        if (this.id != null && !this.id.equals(idBersih)) {
+            throw new IllegalStateException("NIK/NIP tidak dapat diubah setelah objek dibuat.");
+        }
+        this.id = idBersih;
     }
 
     public String getNama() {

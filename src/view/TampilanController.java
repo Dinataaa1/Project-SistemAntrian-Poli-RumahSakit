@@ -11,9 +11,16 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+import javafx.stage.Window;
 
 import java.net.URL;
 import java.sql.SQLException;
@@ -34,6 +41,7 @@ public class TampilanController implements Initializable {
     @FXML private TextField txtNik;
     @FXML private TextField txtNamaPasien;
     @FXML private ComboBox<String> comboJenisKelamin;
+    @FXML private Label lblStatusPencarianPasien;
     @FXML private ComboBox<String> comboPoliDaftar;
     @FXML private TextField txtKeluhan;
     @FXML private Button btnTambahAntrian;
@@ -56,10 +64,36 @@ public class TampilanController implements Initializable {
     @FXML private TableColumn<AntrianRow, String> colPoli;
     @FXML private TableColumn<AntrianRow, String> colKeluhan;
     @FXML private TableColumn<AntrianRow, String> colStatus;
+    @FXML private Button btnLihatTiket;
 
     // --- Service Layer ---
     private RumahSakit rs;
+    private Pasien pasienHasilPencarian;
+    private String nikTerakhirDicari;
+    private boolean pencarianSelesai;
     private ObservableList<AntrianRow> listAntrianTabel = FXCollections.observableArrayList();
+
+    @FXML
+    public void handleBukaManajemenData(ActionEvent event) {
+        try {
+            int idPoliDaftar = idPoliTerpilih(comboPoliDaftar);
+            int idPoliAktif = idPoliTerpilih(comboPoliAktif);
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("ManajemenData.fxml"));
+            Parent root = loader.load();
+            Stage stage = new Stage();
+            stage.setTitle("Manajemen Data Master - RS Sehat Sentosa");
+            stage.initModality(Modality.APPLICATION_MODAL);
+            stage.initOwner(((javafx.scene.Node) event.getSource()).getScene().getWindow());
+            stage.setScene(new Scene(root, 1040, 700));
+            stage.setMinWidth(900);
+            stage.setMinHeight(620);
+            stage.showAndWait();
+            perbaruiPilihanPoli(idPoliDaftar, idPoliAktif);
+            pulihkanDataHariIni();
+        } catch (Exception e) {
+            tampilkanPeringatan("Manajemen Data", "Layar manajemen data tidak dapat dibuka.");
+        }
+    }
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
@@ -92,20 +126,82 @@ public class TampilanController implements Initializable {
         ));
         comboJenisKelamin.getSelectionModel().selectFirst();
 
-        // Mengambil daftar nama poli dari Service
+        txtNik.textProperty().addListener((observable, lama, baru) -> resetHasilPencarianPasien());
+
+        comboPoliAktif.setOnAction(e -> handleGantiPoliAktif());
+        perbaruiPilihanPoli(-1, -1);
+    }
+
+    private void resetHasilPencarianPasien() {
+        pasienHasilPencarian = null;
+        nikTerakhirDicari = null;
+        pencarianSelesai = false;
+        txtNamaPasien.clear();
+        comboJenisKelamin.getSelectionModel().clearSelection();
+        txtNamaPasien.setDisable(false);
+        comboJenisKelamin.setDisable(false);
+        lblStatusPencarianPasien.setText("");
+        lblStatusPencarianPasien.setStyle("");
+    }
+
+    @FXML
+    public void handleCariPasien(ActionEvent event) {
+        String nik = txtNik.getText() == null ? "" : txtNik.getText().trim();
+        resetHasilPencarianPasien();
+        try {
+            Pasien.validasiNik(nik);
+        } catch (IllegalArgumentException e) {
+            tampilkanPeringatan("Validasi NIK", e.getMessage());
+            txtNik.requestFocus();
+            return;
+        }
+
+        try {
+            Pasien pasien = rs.cariPasienBerdasarkanNik(nik);
+            pencarianSelesai = true;
+            nikTerakhirDicari = nik;
+            if (pasien != null) {
+                pasienHasilPencarian = pasien;
+                txtNamaPasien.setText(pasien.getNama());
+                comboJenisKelamin.setValue(pasien.getGender().getLabel());
+                txtNamaPasien.setDisable(true);
+                comboJenisKelamin.setDisable(true);
+                lblStatusPencarianPasien.setText("Pasien ditemukan. Identitas diambil dari data tersimpan.");
+                lblStatusPencarianPasien.setStyle("-fx-text-fill: #15803d;");
+            } else {
+                lblStatusPencarianPasien.setText("Pasien belum terdaftar. Lengkapi identitas pasien baru.");
+                lblStatusPencarianPasien.setStyle("-fx-text-fill: #b45309;");
+                txtNamaPasien.requestFocus();
+            }
+        } catch (SQLException e) {
+            resetHasilPencarianPasien();
+            lblStatusPencarianPasien.setText("Pencarian gagal karena masalah database. Silakan coba lagi.");
+            lblStatusPencarianPasien.setStyle("-fx-text-fill: #b91c1c;");
+            tampilkanPeringatan("Pencarian Gagal", "Data pasien tidak dapat diperiksa saat ini. Silakan coba lagi.");
+        }
+    }
+
+    private int idPoliTerpilih(ComboBox<String> combo) {
+        Poli terpilih = combo != null ? rs.getPoliBerdasarkanNama(combo.getValue()) : null;
+        return terpilih != null ? terpilih.getIdPoli() : -1;
+    }
+
+    private void perbaruiPilihanPoli(int idDaftar, int idAktif) {
         ObservableList<String> daftarNamaPoli = FXCollections.observableArrayList();
         for (Poli p : rs.getDaftarPoli()) {
             daftarNamaPoli.add(p.getNamaPoli());
         }
-
         comboPoliDaftar.setItems(daftarNamaPoli);
-        comboPoliDaftar.getSelectionModel().selectFirst();
-
         comboPoliAktif.setItems(daftarNamaPoli);
-        comboPoliAktif.getSelectionModel().selectFirst();
-
-        comboPoliAktif.setOnAction(e -> handleGantiPoliAktif());
+        pilihPoli(comboPoliDaftar, idDaftar);
+        pilihPoli(comboPoliAktif, idAktif);
         handleGantiPoliAktif();
+    }
+
+    private void pilihPoli(ComboBox<String> combo, int idPoli) {
+        Poli pilihanLama = idPoli > 0 ? rs.getPoliBerdasarkanId(idPoli) : null;
+        if (pilihanLama != null) combo.setValue(pilihanLama.getNamaPoli());
+        else combo.getSelectionModel().selectFirst();
     }
 
     /**
@@ -145,6 +241,9 @@ public class TampilanController implements Initializable {
         });
 
         tableAntrian.setItems(listAntrianTabel);
+        btnLihatTiket.setDisable(true);
+        tableAntrian.getSelectionModel().selectedItemProperty().addListener(
+                (observable, sebelumnya, terpilih) -> btnLihatTiket.setDisable(terpilih == null));
     }
 
     /**
@@ -220,6 +319,12 @@ public class TampilanController implements Initializable {
             return;
         }
 
+        if (!pencarianSelesai || !nik.equals(nikTerakhirDicari)) {
+            tampilkanPeringatan("Cari Pasien", "Cari NIK terlebih dahulu sebelum mendaftarkan antrean.");
+            txtNik.requestFocus();
+            return;
+        }
+
         if (keluhan.isEmpty()) {
             tampilkanPeringatan("Validasi Input", "Keluhan singkat wajib diisi!");
             txtKeluhan.requestFocus();
@@ -233,8 +338,21 @@ public class TampilanController implements Initializable {
         }
 
         try {
-            Gender genderDipilih = Gender.fromString(jk);
-            Pasien pasien = new Pasien(nik, nama, genderDipilih);
+            Pasien pasien;
+            if (pasienHasilPencarian != null) {
+                if (!nik.equals(pasienHasilPencarian.getNik())) {
+                    throw new IllegalStateException("Hasil pencarian tidak sesuai dengan NIK saat ini. Cari kembali.");
+                }
+                pasien = pasienHasilPencarian;
+            } else {
+                if (jk == null) {
+                    tampilkanPeringatan("Validasi Input", "Jenis kelamin pasien wajib dipilih!");
+                    comboJenisKelamin.requestFocus();
+                    return;
+                }
+                Gender genderDipilih = Gender.fromString(jk);
+                pasien = new Pasien(nik, nama, genderDipilih);
+            }
 
             // Mendaftarkan via Service Facade (Database-First Commitment)
             Antrian tiketBaru = rs.daftarkanPasien(pasien, targetPoli.getIdPoli(), keluhan, LocalDate.now());
@@ -245,17 +363,67 @@ public class TampilanController implements Initializable {
 
             // Reset form input
             txtNik.clear();
-            txtNamaPasien.clear();
+            resetHasilPencarianPasien();
             txtKeluhan.clear();
 
-            tampilkanInformasi("Pendaftaran Berhasil", 
-                    "Pasien " + nama + " berhasil didaftarkan ke " + namaPoli + "!\n"
-                    + "Nomor Antrean: " + rowBaru.getKodeAntrian());
+            tampilkanPratinjauTiket(((javafx.scene.Node) event.getSource()).getScene().getWindow(), tiketBaru, targetPoli);
 
         } catch (SQLException e) {
             tampilkanPeringatan("Pendaftaran Ditolak", e.getMessage());
         } catch (IllegalArgumentException e) {
             tampilkanPeringatan("Validasi Gagal", e.getMessage());
+        }
+    }
+
+    @FXML
+    public void handleLihatTiket(ActionEvent event) {
+        AntrianRow terpilih = tableAntrian.getSelectionModel().getSelectedItem();
+        if (terpilih == null) {
+            tampilkanPeringatan("Pilih Tiket", "Pilih satu baris antrean untuk melihat tiket.");
+            return;
+        }
+        if (terpilih.getPoliRef() == null) {
+            tampilkanPeringatan("Tiket Tidak Tersedia", "Data poli untuk tiket ini tidak tersedia.");
+            return;
+        }
+
+        Window pemilik = ((javafx.scene.Node) event.getSource()).getScene().getWindow();
+        tampilkanPratinjauTiket(pemilik, terpilih.getAntrianRef(), terpilih.getPoliRef());
+    }
+
+    private void tampilkanPratinjauTiket(Window pemilik, Antrian antrian, Poli poli) {
+        TampilanTiket tampilanTiket = new TampilanTiket(antrian, poli);
+        Parent kontenTiket = tampilanTiket.buatKonten();
+        Label statusCetak = new Label();
+        statusCetak.setWrapText(true);
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Tiket Antrean");
+        dialog.setHeaderText(null);
+        dialog.initOwner(pemilik);
+        dialog.getDialogPane().setContent(new VBox(8, kontenTiket, statusCetak));
+        ButtonType tombolCetak = new ButtonType("Cetak", ButtonBar.ButtonData.OTHER);
+        dialog.getDialogPane().getButtonTypes().setAll(tombolCetak, ButtonType.CLOSE);
+        dialog.getDialogPane().lookupButton(tombolCetak).addEventFilter(ActionEvent.ACTION, klik -> {
+            TampilanTiket.HasilCetak hasil = tampilanTiket.cetak(pemilik, kontenTiket);
+            statusCetak.setText(pesanHasilCetak(hasil));
+            statusCetak.setStyle(hasil == TampilanTiket.HasilCetak.BERHASIL
+                    ? "-fx-text-fill: #15803d;" : "-fx-text-fill: #b45309;");
+            klik.consume();
+        });
+        dialog.showAndWait();
+    }
+
+    private String pesanHasilCetak(TampilanTiket.HasilCetak hasil) {
+        switch (hasil) {
+            case BERHASIL:
+                return "Tiket berhasil dikirim ke printer.";
+            case DIBATALKAN:
+                return "Pencetakan dibatalkan. Tiket dan antrean tetap tersimpan.";
+            case PRINTER_TIDAK_TERSEDIA:
+                return "Printer tidak tersedia. Tiket dan antrean tetap tersimpan.";
+            default:
+                return "Pencetakan gagal. Tiket dan antrean tetap tersimpan.";
         }
     }
 

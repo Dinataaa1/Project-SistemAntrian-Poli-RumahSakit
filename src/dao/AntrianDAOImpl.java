@@ -107,7 +107,7 @@ public class AntrianDAOImpl implements AntrianDAO {
                 conn.commit();
 
                 // 5. Kembalikan objek Antrian tunggal yang sah
-                return new Antrian(generatedId, nomorBerikutnya, pasien, keluhan, tanggal, StatusAntrian.MENUNGGU);
+                return new Antrian(generatedId, idPoli, nomorBerikutnya, pasien, keluhan, tanggal, StatusAntrian.MENUNGGU);
 
             } catch (SQLException e) {
                 try {

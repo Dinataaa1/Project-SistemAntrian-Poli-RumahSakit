@@ -20,6 +20,15 @@ public interface DokterDAO {
      */
     void simpan(Dokter dokter) throws SQLException;
 
+    /** Memperbarui nama, spesialisasi, dan jenis kelamin tanpa mengubah NIP. */
+    boolean ubah(Dokter dokter) throws SQLException;
+
+    /** True bila NIP dokter dirujuk oleh satu atau lebih poli. */
+    boolean digunakanOlehPoli(String nip) throws SQLException;
+
+    /** Menghapus hanya bila dokter tidak ditugaskan ke poli. */
+    boolean hapus(String nip) throws SQLException;
+
     /**
      * Mencari data dokter berdasarkan NIP (Primary Key).
      *

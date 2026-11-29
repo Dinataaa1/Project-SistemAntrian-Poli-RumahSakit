@@ -1,4 +1,8 @@
-.vscode/
+.vscode/*
+!.vscode/build-java.ps1
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/settings.json
 .idea/
 *.iml
 bin/

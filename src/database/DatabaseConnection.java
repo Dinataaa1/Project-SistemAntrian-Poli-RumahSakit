@@ -37,6 +37,11 @@ public class DatabaseConnection {
      */
     public static synchronized String getDatabaseAbsolutePath() {
         if (resolvedDbPath == null) {
+            String configuredPath = System.getProperty("rumahsakit.db.path");
+            if (configuredPath != null && !configuredPath.trim().isEmpty()) {
+                resolvedDbPath = new File(configuredPath.trim()).getAbsolutePath();
+                return resolvedDbPath;
+            }
             try {
                 // Lokasi kelas terkompilasi (bin/database/DatabaseConnection.class)
                 File codeLocation = new File(DatabaseConnection.class.getProtectionDomain().getCodeSource().getLocation().toURI());
@@ -146,6 +151,20 @@ public class DatabaseConnection {
                 + "BEFORE UPDATE OF nik ON pasien WHEN length(NEW.nik) <> 16 OR NEW.nik GLOB '*[^0-9]*' "
                 + "BEGIN SELECT RAISE(ABORT, 'NIK harus terdiri dari tepat 16 digit angka'); END;";
 
+        String sqlNipInsertGuard = "CREATE TRIGGER IF NOT EXISTS trg_dokter_nip_insert "
+                + "BEFORE INSERT ON dokter WHEN length(NEW.nip) <> 18 OR NEW.nip GLOB '*[^0-9]*' "
+                + "BEGIN SELECT RAISE(ABORT, 'NIP harus terdiri dari tepat 18 digit angka'); END;";
+        String sqlNipUpdateGuard = "CREATE TRIGGER IF NOT EXISTS trg_dokter_nip_update "
+                + "BEFORE UPDATE OF nip ON dokter WHEN length(NEW.nip) <> 18 OR NEW.nip GLOB '*[^0-9]*' "
+                + "BEGIN SELECT RAISE(ABORT, 'NIP harus terdiri dari tepat 18 digit angka'); END;";
+
+        String sqlPoliCodeInsertGuard = "CREATE TRIGGER IF NOT EXISTS trg_poli_kode_insert "
+                + "BEFORE INSERT ON poli WHEN NEW.kode_poli NOT IN ('UMUM', 'GIGI', 'ANAK', 'PENYAKIT_DALAM') "
+                + "BEGIN SELECT RAISE(ABORT, 'Kode poli tidak didukung'); END;";
+        String sqlPoliCodeUpdateGuard = "CREATE TRIGGER IF NOT EXISTS trg_poli_kode_update "
+                + "BEFORE UPDATE OF kode_poli ON poli WHEN NEW.kode_poli NOT IN ('UMUM', 'GIGI', 'ANAK', 'PENYAKIT_DALAM') "
+                + "BEGIN SELECT RAISE(ABORT, 'Kode poli tidak didukung'); END;";
+
         try (Statement stmt = conn.createStatement()) {
             stmt.execute(sqlPasien);
             stmt.execute(sqlDokter);
@@ -154,6 +173,10 @@ public class DatabaseConnection {
             stmt.execute(sqlPartialIndex);
             stmt.execute(sqlNikInsertGuard);
             stmt.execute(sqlNikUpdateGuard);
+            stmt.execute(sqlNipInsertGuard);
+            stmt.execute(sqlNipUpdateGuard);
+            stmt.execute(sqlPoliCodeInsertGuard);
+            stmt.execute(sqlPoliCodeUpdateGuard);
         }
 
         // Jalankan seed data dokter dan poli resmi jika tabel masih kosong

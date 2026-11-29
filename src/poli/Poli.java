@@ -47,6 +47,9 @@ public abstract class Poli implements PoliService {
     }
 
     public void setIdPoli(int idPoli) {
+        if (this.idPoli > 0 && this.idPoli != idPoli) {
+            throw new IllegalStateException("ID poli tidak dapat diubah setelah tersimpan.");
+        }
         this.idPoli = idPoli;
     }
 
@@ -55,7 +58,11 @@ public abstract class Poli implements PoliService {
     }
 
     public void setKodePoli(String kodePoli) {
-        this.kodePoli = kodePoli;
+        String kodeBaru = kodePoli != null ? kodePoli.trim() : "";
+        if (this.idPoli > 0 && !this.kodePoli.equals(kodeBaru)) {
+            throw new IllegalStateException("Kode poli tidak dapat diubah setelah tersimpan.");
+        }
+        this.kodePoli = kodeBaru;
     }
 
     @Override
@@ -105,11 +112,21 @@ public abstract class Poli implements PoliService {
         return namaPoli;
     }
 
+    public void setNamaPoli(String namaPoli) {
+        if (namaPoli == null || namaPoli.trim().isEmpty()) {
+            throw new IllegalArgumentException("Nama poli tidak boleh kosong!");
+        }
+        this.namaPoli = namaPoli.trim();
+    }
+
     public Dokter getDokter() {
         return dokter;
     }
 
     public void setDokter(Dokter dokter) {
+        if (dokter == null) {
+            throw new IllegalArgumentException("Dokter penanggung jawab poli tidak boleh null!");
+        }
         this.dokter = dokter;
     }
 

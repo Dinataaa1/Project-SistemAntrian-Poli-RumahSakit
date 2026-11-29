@@ -44,6 +44,49 @@ public class PoliDAOImpl implements PoliDAO {
     }
 
     @Override
+    public boolean ubah(int idPoli, String namaPoli, String nipDokter) throws SQLException {
+        String sql = "UPDATE poli SET nama_poli = ?, nip_dokter = ? WHERE id_poli = ? "
+                + "AND (nama_poli = ? OR NOT EXISTS (SELECT 1 FROM antrian WHERE id_poli = poli.id_poli));";
+        try (PreparedStatement ps = getActiveConnection().prepareStatement(sql)) {
+            ps.setString(1, namaPoli);
+            ps.setString(2, nipDokter);
+            ps.setInt(3, idPoli);
+            ps.setString(4, namaPoli);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    @Override
+    public boolean memilikiRiwayatAntrian(int idPoli) throws SQLException {
+        return adaReferensi("SELECT EXISTS(SELECT 1 FROM antrian WHERE id_poli = ?);", idPoli);
+    }
+
+    @Override
+    public boolean memilikiAntrianAktif(int idPoli) throws SQLException {
+        return adaReferensi("SELECT EXISTS(SELECT 1 FROM antrian WHERE id_poli = ? "
+                + "AND status IN ('MENUNGGU', 'SEDANG_DIPERIKSA'));", idPoli);
+    }
+
+    @Override
+    public boolean hapus(int idPoli) throws SQLException {
+        String sql = "DELETE FROM poli WHERE id_poli = ? "
+                + "AND NOT EXISTS (SELECT 1 FROM antrian WHERE id_poli = poli.id_poli);";
+        try (PreparedStatement ps = getActiveConnection().prepareStatement(sql)) {
+            ps.setInt(1, idPoli);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    private boolean adaReferensi(String sql, int idPoli) throws SQLException {
+        try (PreparedStatement ps = getActiveConnection().prepareStatement(sql)) {
+            ps.setInt(1, idPoli);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) != 0;
+            }
+        }
+    }
+
+    @Override
     public Poli cariBerdasarkanId(int idPoli) throws SQLException {
         String sql = "SELECT p.id_poli, p.kode_poli, p.nama_poli, d.nip, d.nama_dokter, d.spesialis, d.jenis_kelamin "
                 + "FROM poli p "

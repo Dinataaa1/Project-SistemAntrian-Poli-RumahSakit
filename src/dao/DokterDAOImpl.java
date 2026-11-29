@@ -29,6 +29,7 @@ public class DokterDAOImpl implements DokterDAO {
         if (dokter == null) {
             throw new IllegalArgumentException("Objek dokter tidak boleh null!");
         }
+        Dokter.validasiNip(dokter.getNip());
 
         String sql = "INSERT INTO dokter (nip, nama_dokter, spesialis, jenis_kelamin) VALUES (?, ?, ?, ?);";
         Connection conn = getActiveConnection();
@@ -38,6 +39,41 @@ public class DokterDAOImpl implements DokterDAO {
             ps.setString(3, dokter.getSpesialis());
             ps.setString(4, dokter.getGender().getLabel());
             ps.executeUpdate();
+        }
+    }
+
+    @Override
+    public boolean ubah(Dokter dokter) throws SQLException {
+        if (dokter == null) throw new IllegalArgumentException("Objek dokter tidak boleh null!");
+        Dokter.validasiNip(dokter.getNip());
+        String sql = "UPDATE dokter SET nama_dokter = ?, spesialis = ?, jenis_kelamin = ? WHERE nip = ?;";
+        try (PreparedStatement ps = getActiveConnection().prepareStatement(sql)) {
+            ps.setString(1, dokter.getNamaDokter().trim());
+            ps.setString(2, dokter.getSpesialis().trim());
+            ps.setString(3, dokter.getGender().getLabel());
+            ps.setString(4, dokter.getNip());
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    @Override
+    public boolean digunakanOlehPoli(String nip) throws SQLException {
+        String sql = "SELECT EXISTS(SELECT 1 FROM poli WHERE nip_dokter = ?);";
+        try (PreparedStatement ps = getActiveConnection().prepareStatement(sql)) {
+            ps.setString(1, nip);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) != 0;
+            }
+        }
+    }
+
+    @Override
+    public boolean hapus(String nip) throws SQLException {
+        String sql = "DELETE FROM dokter WHERE nip = ? "
+                + "AND NOT EXISTS (SELECT 1 FROM poli WHERE nip_dokter = dokter.nip);";
+        try (PreparedStatement ps = getActiveConnection().prepareStatement(sql)) {
+            ps.setString(1, nip);
+            return ps.executeUpdate() == 1;
         }
     }
 

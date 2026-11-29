@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane prefHeight="680.0" prefWidth="1020.0" style="-fx-background-color: #f4f6f9;"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="view.ManajemenDataController">
+   <top>
+      <HBox alignment="CENTER_LEFT" spacing="18.0" style="-fx-background-color: #008080; -fx-padding: 14px 20px;">
+         <children>
+            <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+               <children>
+                  <Label text="MANAJEMEN DATA MASTER" textFill="WHITE" style="-fx-font-weight: bold;">
+                     <font><Font size="20.0" /></font>
+                  </Label>
+                  <Label text="Kelola pasien, dokter, dan poliklinik" textFill="#d1f2eb" />
+               </children>
+            </VBox>
+            <Button mnemonicParsing="false" onAction="#handleKembali" text="KEMBALI KE ANTREAN"
+                    style="-fx-background-color: white; -fx-text-fill: #007f7f; -fx-font-weight: bold; -fx-padding: 9px 13px; -fx-background-radius: 5px; -fx-cursor: hand;" />
+         </children>
+      </HBox>
+   </top>
+   <center>
+      <TabPane tabClosingPolicy="UNAVAILABLE" BorderPane.alignment="CENTER">
+         <padding><Insets bottom="14.0" left="16.0" right="16.0" top="14.0" /></padding>
+         <tabs>
+            <Tab text="Pasien">
+               <content>
+                  <VBox spacing="12.0" style="-fx-padding: 12px; -fx-background-color: white;">
+                     <children>
+                        <TableView fx:id="tablePasien" VBox.vgrow="ALWAYS">
+                           <columns>
+                              <TableColumn fx:id="colPasienNik" prefWidth="220.0" text="NIK" />
+                              <TableColumn fx:id="colPasienNama" prefWidth="420.0" text="Nama Pasien" />
+                              <TableColumn fx:id="colPasienGender" prefWidth="220.0" text="Jenis Kelamin" />
+                           </columns>
+                           <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY" /></columnResizePolicy>
+                        </TableView>
+                        <GridPane hgap="12.0" vgap="8.0">
+                           <columnConstraints><ColumnConstraints minWidth="110.0" /><ColumnConstraints hgrow="ALWAYS" /></columnConstraints>
+                           <children>
+                              <Label text="NIK (16 digit)" GridPane.rowIndex="0" />
+                              <TextField fx:id="txtPasienNik" promptText="16 digit angka" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                              <Label text="Nama lengkap" GridPane.rowIndex="1" />
+                              <TextField fx:id="txtPasienNama" promptText="Nama pasien" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                              <Label text="Jenis kelamin" GridPane.rowIndex="2" />
+                              <ComboBox fx:id="comboPasienGender" maxWidth="Infinity" promptText="Pilih jenis kelamin" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                           </children>
+                        </GridPane>
+                        <HBox spacing="8.0">
+                           <children>
+                              <Button onAction="#handleTambahPasien" text="Tambah pasien" />
+                              <Button onAction="#handleUbahPasien" text="Ubah pasien" />
+                              <Button onAction="#handleHapusPasien" text="Hapus pasien" />
+                              <Button onAction="#handleBersihkanPasien" text="Bersihkan pilihan" />
+                           </children>
+                        </HBox>
+                     </children>
+                  </VBox>
+               </content>
+            </Tab>
+            <Tab text="Dokter">
+               <content>
+                  <VBox spacing="12.0" style="-fx-padding: 12px; -fx-background-color: white;">
+                     <children>
+                        <TableView fx:id="tableDokter" VBox.vgrow="ALWAYS">
+                           <columns>
+                              <TableColumn fx:id="colDokterNip" prefWidth="220.0" text="NIP" />
+                              <TableColumn fx:id="colDokterNama" prefWidth="280.0" text="Nama Dokter" />
+                              <TableColumn fx:id="colDokterSpesialis" prefWidth="280.0" text="Spesialisasi" />
+                              <TableColumn fx:id="colDokterGender" prefWidth="160.0" text="Jenis Kelamin" />
+                           </columns>
+                           <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY" /></columnResizePolicy>
+                        </TableView>
+                        <GridPane hgap="12.0" vgap="8.0">
+                           <columnConstraints><ColumnConstraints minWidth="130.0" /><ColumnConstraints hgrow="ALWAYS" /></columnConstraints>
+                           <children>
+                              <Label text="NIP (18 digit)" GridPane.rowIndex="0" />
+                              <TextField fx:id="txtDokterNip" promptText="18 digit angka" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                              <Label text="Nama dokter" GridPane.rowIndex="1" />
+                              <TextField fx:id="txtDokterNama" promptText="Nama dokter" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                              <Label text="Spesialisasi" GridPane.rowIndex="2" />
+                              <TextField fx:id="txtDokterSpesialis" promptText="Spesialisasi" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                              <Label text="Jenis kelamin" GridPane.rowIndex="3" />
+                              <ComboBox fx:id="comboDokterGender" maxWidth="Infinity" promptText="Pilih jenis kelamin" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                           </children>
+                        </GridPane>
+                        <HBox spacing="8.0">
+                           <children>
+                              <Button onAction="#handleTambahDokter" text="Tambah dokter" />
+                              <Button onAction="#handleUbahDokter" text="Ubah dokter" />
+                              <Button onAction="#handleHapusDokter" text="Hapus dokter" />
+                              <Button onAction="#handleBersihkanDokter" text="Bersihkan pilihan" />
+                           </children>
+                        </HBox>
+                     </children>
+                  </VBox>
+               </content>
+            </Tab>
+            <Tab text="Poli">
+               <content>
+                  <VBox spacing="12.0" style="-fx-padding: 12px; -fx-background-color: white;">
+                     <children>
+                        <TableView fx:id="tablePoli" VBox.vgrow="ALWAYS">
+                           <columns>
+                              <TableColumn fx:id="colPoliKode" prefWidth="190.0" text="Kode Poli" />
+                              <TableColumn fx:id="colPoliNama" prefWidth="330.0" text="Nama Poli" />
+                              <TableColumn fx:id="colPoliDokter" prefWidth="400.0" text="Dokter Penanggung Jawab" />
+                           </columns>
+                           <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY" /></columnResizePolicy>
+                        </TableView>
+                        <GridPane hgap="12.0" vgap="8.0">
+                           <columnConstraints><ColumnConstraints minWidth="145.0" /><ColumnConstraints hgrow="ALWAYS" /></columnConstraints>
+                           <children>
+                              <Label text="Kode poli" GridPane.rowIndex="0" />
+                              <ComboBox fx:id="comboPoliKode" maxWidth="Infinity" promptText="Pilih kode" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                              <Label text="Nama poli" GridPane.rowIndex="1" />
+                              <TextField fx:id="txtPoliNama" promptText="Nama tampilan poli" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                              <Label text="Dokter penanggung jawab" GridPane.rowIndex="2" />
+                              <ComboBox fx:id="comboPoliDokter" maxWidth="Infinity" promptText="Pilih dokter" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                           </children>
+                        </GridPane>
+                        <HBox spacing="8.0">
+                           <children>
+                              <Button onAction="#handleTambahPoli" text="Tambah poli" />
+                              <Button onAction="#handleUbahPoli" text="Ubah poli" />
+                              <Button onAction="#handleHapusPoli" text="Hapus poli" />
+                              <Button onAction="#handleBersihkanPoli" text="Bersihkan pilihan" />
+                           </children>
+                        </HBox>
+                     </children>
+                  </VBox>
+               </content>
+            </Tab>
+         </tabs>
+      </TabPane>
+   </center>
+</BorderPane>

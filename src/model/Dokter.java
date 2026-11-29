@@ -20,7 +20,15 @@ public class Dokter extends Person {
      */
     public Dokter(String namaDokter, String spesialis, String nip, Gender gender) {
         super(nip, namaDokter, gender);
+        validasiNip(nip);
         setSpesialis(spesialis);
+    }
+
+    /** NIP dokter harus berisi tepat 18 digit ASCII. */
+    public static void validasiNip(String nip) {
+        if (nip == null || !nip.matches("[0-9]{18}")) {
+            throw new IllegalArgumentException("NIP harus terdiri dari tepat 18 digit angka (0-9)!");
+        }
     }
 
     /**
