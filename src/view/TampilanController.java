@@ -82,7 +82,14 @@ public class TampilanController implements Initializable {
                 stageMonitor.toFront();
                 return;
             }
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("MonitorAntrian.fxml"));
+            URL fxmlLocation = getClass().getResource("MonitorAntrian.fxml");
+            if (fxmlLocation == null) {
+                fxmlLocation = getClass().getResource("/view/MonitorAntrian.fxml");
+            }
+            if (fxmlLocation == null) {
+                throw new IllegalStateException("File FXML 'MonitorAntrian.fxml' tidak ditemukan di package view.");
+            }
+            FXMLLoader loader = new FXMLLoader(fxmlLocation);
             Parent root = loader.load();
             monitorController = loader.getController();
 
@@ -520,6 +527,9 @@ public class TampilanController implements Initializable {
             lblPasienAktif.setText("Pemeriksaan selesai. Menunggu antrean berikutnya.");
 
             tableAntrian.refresh();
+            if (monitorController != null && stageMonitor != null && stageMonitor.isShowing()) {
+                monitorController.refreshTampilanMonitor();
+            }
             tampilkanInformasi("Pemeriksaan Selesai", 
                     "Pemeriksaan pasien " + selesai.getPasien().getNama() + " di " + poliTerpilih + " telah selesai.");
 

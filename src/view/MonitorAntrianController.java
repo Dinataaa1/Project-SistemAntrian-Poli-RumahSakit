@@ -138,12 +138,12 @@ public class MonitorAntrianController implements Initializable {
         Label lblJudulNo = new Label("SEDANG DIPANGGIL");
         lblJudulNo.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #5eead4;");
 
-        // Cari pasien status DIPANGGIL di poli ini
+        // Cari pasien yang sedang dipanggil/diperiksa di poli ini
         String nomorDisplay = "---";
         String pasienDisplay = "Belum ada panggilan";
 
         Queue<Antrian> antreanQueue = p.getDaftarAntrian();
-        Antrian sedangDipanggil = antreanQueue != null ? antreanQueue.peek() : null;
+        Antrian sedangDipanggil = p.getPasienSedangDiperiksa();
 
         if (sedangDipanggil != null && sedangDipanggil.getStatus() == StatusAntrian.DIPANGGIL) {
             nomorDisplay = AntrianRow.formatKodeAntrian(p.getNamaPoli(), sedangDipanggil.getNomorAntrian());
