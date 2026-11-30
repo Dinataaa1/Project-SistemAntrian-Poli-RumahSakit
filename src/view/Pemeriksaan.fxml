@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="view.PemeriksaanController" prefWidth="900" prefHeight="760" style="-fx-background-color:#f4f6f9;">
+  <top><VBox spacing="5" style="-fx-background-color:#008080; -fx-padding:14;"><Label text="PEMERIKSAAN DOKTER" style="-fx-font-size:20px;-fx-font-weight:bold;-fx-text-fill:white;"/><Label fx:id="lblIdentitas" textFill="WHITE"/><Label fx:id="lblKeluhanPendaftaran" textFill="#d1f2eb" wrapText="true"/></VBox></top>
+  <center><ScrollPane fitToWidth="true"><VBox spacing="10" style="-fx-padding:16;">
+    <Label text="Dokter pemeriksa" style="-fx-font-weight:bold;"/><ComboBox fx:id="comboDokter" maxWidth="Infinity"/>
+    <Label text="Keluhan utama" style="-fx-font-weight:bold;"/><TextArea fx:id="txtKeluhanUtama" prefRowCount="2" wrapText="true" promptText="Keluhan utama pasien"/>
+    <Label text="Tekanan darah (opsional; isi keduanya atau kosongkan)" style="-fx-font-weight:bold;"/><HBox spacing="8"><TextField fx:id="txtSistolik" promptText="Sistolik"/><Label text="/"/><TextField fx:id="txtDiastolik" promptText="Diastolik"/></HBox>
+    <Label text="Diagnosis" style="-fx-font-weight:bold;"/><TextArea fx:id="txtDiagnosis" prefRowCount="2" wrapText="true" promptText="Diagnosis"/>
+    <Label text="Catatan pemeriksaan (opsional)" style="-fx-font-weight:bold;"/><TextArea fx:id="txtCatatan" prefRowCount="2" wrapText="true" promptText="Catatan tambahan"/>
+    <Separator/><Label text="Resep obat (opsional)" style="-fx-font-size:16px;-fx-font-weight:bold;"/>
+    <HBox spacing="6"><TextField fx:id="txtNamaObat" promptText="Nama obat"/><TextField fx:id="txtDosis" promptText="Dosis"/><TextField fx:id="txtFrekuensi" promptText="Aturan/frekuensi"/></HBox>
+    <HBox spacing="6"><TextField fx:id="txtJumlah" promptText="Jumlah (1–1000)"/><TextField fx:id="txtInstruksi" promptText="Instruksi penggunaan" HBox.hgrow="ALWAYS"/><Button text="Tambah / Perbarui" onAction="#handleSimpanItem"/><Button text="Hapus Item" onAction="#handleHapusItem"/></HBox>
+    <TableView fx:id="tableResep" prefHeight="140"><columns><TableColumn fx:id="colNamaObat" text="Obat" prefWidth="150"/><TableColumn fx:id="colDosis" text="Dosis" prefWidth="90"/><TableColumn fx:id="colFrekuensi" text="Frekuensi" prefWidth="130"/><TableColumn fx:id="colJumlah" text="Jumlah" prefWidth="75"/><TableColumn fx:id="colInstruksi" text="Instruksi" prefWidth="230"/></columns></TableView>
+    <Label text="Riwayat kunjungan pasien (terbaru lebih dahulu)" style="-fx-font-size:16px;-fx-font-weight:bold;"/>
+    <TableView fx:id="tableRiwayat" prefHeight="230"><columns>
+      <TableColumn fx:id="colTanggal" text="Waktu" prefWidth="130"/><TableColumn fx:id="colPoli" text="Poli" prefWidth="110"/><TableColumn fx:id="colNomor" text="No. Antrean" prefWidth="90"/><TableColumn fx:id="colStatus" text="Status" prefWidth="100"/><TableColumn fx:id="colJenis" text="Jenis catatan" prefWidth="190"/><TableColumn fx:id="colDokter" text="Dokter" prefWidth="180"/><TableColumn fx:id="colKeluhanDaftar" text="Keluhan pendaftaran" prefWidth="190"/><TableColumn fx:id="colKeluhanUtama" text="Keluhan utama" prefWidth="190"/><TableColumn fx:id="colTensi" text="Tensi" prefWidth="90"/><TableColumn fx:id="colDiagnosis" text="Diagnosis" prefWidth="180"/><TableColumn fx:id="colCatatan" text="Catatan" prefWidth="190"/>
+    </columns></TableView>
+    <Label fx:id="lblRiwayatInfo" wrapText="true" style="-fx-text-fill:#536477;"/>
+  </VBox></ScrollPane></center>
+  <bottom><HBox alignment="CENTER_RIGHT" spacing="10" style="-fx-padding:12;"><Button text="BATAL" onAction="#handleBatal"/><Button text="SIMPAN PEMERIKSAAN" onAction="#handleSimpan" style="-fx-background-color:#168a5b;-fx-text-fill:white;-fx-font-weight:bold;"/></HBox></bottom>
+</BorderPane>

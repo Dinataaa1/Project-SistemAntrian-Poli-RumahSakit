@@ -105,6 +105,13 @@ public class DatabaseConnection {
     public static synchronized void inisialisasiDatabase() throws SQLException {
         Connection conn = getConnection();
 
+        try (Statement versionStatement = conn.createStatement();
+             var versionResult = versionStatement.executeQuery("PRAGMA user_version;")) {
+            if (versionResult.next() && versionResult.getInt(1) > 2) {
+                throw new SQLException("Versi database lebih baru daripada yang didukung aplikasi ini.");
+            }
+        }
+
         String sqlPasien = "CREATE TABLE IF NOT EXISTS pasien ("
                 + "nik TEXT PRIMARY KEY, "
                 + "nama TEXT NOT NULL, "
@@ -181,6 +188,86 @@ public class DatabaseConnection {
 
         // Jalankan seed data dokter dan poli resmi jika tabel masih kosong
         seedDataAwalJikaKosong(conn);
+        migrasikanSkemaMedis(conn);
+        migrasikanSkemaFarmasi(conn);
+    }
+
+    /** Migrasi aditif v1; tidak membuat rekam medis palsu untuk tiket lama. */
+    private static void migrasikanSkemaMedis(Connection conn) throws SQLException {
+        int versi;
+        try (Statement statement = conn.createStatement();
+             var result = statement.executeQuery("PRAGMA user_version;")) {
+            versi = result.next() ? result.getInt(1) : 0;
+        }
+        if (versi >= 1) return;
+
+        boolean autoCommitSebelumnya = conn.getAutoCommit();
+        try {
+            conn.setAutoCommit(false);
+            try (Statement statement = conn.createStatement()) {
+                statement.execute("CREATE TABLE IF NOT EXISTS rekam_medis ("
+                        + "id_rekam_medis INTEGER PRIMARY KEY AUTOINCREMENT, "
+                        + "id_antrian INTEGER NOT NULL UNIQUE, "
+                        + "nip_dokter TEXT NOT NULL, "
+                        + "waktu_pemeriksaan TEXT NOT NULL, "
+                        + "keluhan_utama TEXT NOT NULL CHECK(length(trim(keluhan_utama)) > 0), "
+                        + "tekanan_sistolik INTEGER, tekanan_diastolik INTEGER, "
+                        + "diagnosis TEXT NOT NULL CHECK(length(trim(diagnosis)) > 0), catatan TEXT, "
+                        + "CHECK((tekanan_sistolik IS NULL AND tekanan_diastolik IS NULL) OR "
+                        + "(tekanan_sistolik > 0 AND tekanan_diastolik > 0)), "
+                        + "FOREIGN KEY(id_antrian) REFERENCES antrian(id_antrian) ON DELETE RESTRICT, "
+                        + "FOREIGN KEY(nip_dokter) REFERENCES dokter(nip) ON DELETE RESTRICT"
+                        + ");");
+                statement.execute("CREATE INDEX IF NOT EXISTS idx_rekam_medis_waktu "
+                        + "ON rekam_medis(waktu_pemeriksaan DESC);");
+                statement.execute("PRAGMA user_version = 1;");
+            }
+            conn.commit();
+        } catch (SQLException e) {
+            conn.rollback();
+            throw e;
+        } finally {
+            conn.setAutoCommit(autoCommitSebelumnya);
+        }
+    }
+
+    /** Migrasi aditif v2 untuk resep dan antrean farmasi. */
+    private static void migrasikanSkemaFarmasi(Connection conn) throws SQLException {
+        int versi;
+        try (Statement statement = conn.createStatement(); var result = statement.executeQuery("PRAGMA user_version;")) {
+            versi = result.next() ? result.getInt(1) : 0;
+        }
+        if (versi >= 2) return;
+        boolean autoCommitSebelumnya = conn.getAutoCommit();
+        try {
+            conn.setAutoCommit(false);
+            try (Statement s = conn.createStatement()) {
+                s.execute("CREATE TABLE IF NOT EXISTS resep (id_resep INTEGER PRIMARY KEY AUTOINCREMENT, "
+                        + "id_rekam_medis INTEGER NOT NULL UNIQUE, waktu_dibuat TEXT NOT NULL, "
+                        + "FOREIGN KEY(id_rekam_medis) REFERENCES rekam_medis(id_rekam_medis) ON DELETE RESTRICT)");
+                s.execute("CREATE TABLE IF NOT EXISTS resep_item (id_item INTEGER PRIMARY KEY AUTOINCREMENT, "
+                        + "id_resep INTEGER NOT NULL, nama_obat TEXT NOT NULL CHECK(length(trim(nama_obat))>0), "
+                        + "dosis TEXT NOT NULL CHECK(length(trim(dosis))>0), frekuensi TEXT NOT NULL CHECK(length(trim(frekuensi))>0), "
+                        + "jumlah INTEGER NOT NULL CHECK(jumlah BETWEEN 1 AND 1000), "
+                        + "instruksi TEXT NOT NULL CHECK(length(trim(instruksi))>0), "
+                        + "FOREIGN KEY(id_resep) REFERENCES resep(id_resep) ON DELETE RESTRICT)");
+                s.execute("CREATE INDEX IF NOT EXISTS idx_resep_item_parent ON resep_item(id_resep,id_item)");
+                s.execute("CREATE TABLE IF NOT EXISTS antrian_farmasi (id_tiket_farmasi INTEGER PRIMARY KEY AUTOINCREMENT, "
+                        + "id_resep INTEGER NOT NULL UNIQUE, tanggal TEXT NOT NULL, nomor INTEGER NOT NULL CHECK(nomor>0), "
+                        + "status TEXT NOT NULL CHECK(status IN ('MENUNGGU','SEDANG_DIPERSIAPKAN','SIAP_DIAMBIL','SUDAH_DIAMBIL')), "
+                        + "UNIQUE(tanggal,nomor), FOREIGN KEY(id_resep) REFERENCES resep(id_resep) ON DELETE RESTRICT)");
+                s.execute("CREATE INDEX IF NOT EXISTS idx_farmasi_tanggal_nomor ON antrian_farmasi(tanggal,nomor)");
+                s.execute("CREATE TABLE IF NOT EXISTS urutan_farmasi (tanggal TEXT PRIMARY KEY, nomor_terakhir INTEGER NOT NULL CHECK(nomor_terakhir>=0))");
+                s.execute("CREATE TABLE IF NOT EXISTS riwayat_status_farmasi (id_riwayat INTEGER PRIMARY KEY AUTOINCREMENT, "
+                        + "id_tiket_farmasi INTEGER NOT NULL, status TEXT NOT NULL CHECK(status IN ('MENUNGGU','SEDANG_DIPERSIAPKAN','SIAP_DIAMBIL','SUDAH_DIAMBIL')), "
+                        + "waktu_perubahan TEXT NOT NULL, FOREIGN KEY(id_tiket_farmasi) REFERENCES antrian_farmasi(id_tiket_farmasi) ON DELETE RESTRICT)");
+                s.execute("CREATE INDEX IF NOT EXISTS idx_riwayat_farmasi_tiket ON riwayat_status_farmasi(id_tiket_farmasi,id_riwayat)");
+                s.execute("PRAGMA user_version = 2");
+            }
+            conn.commit();
+        } catch (SQLException e) {
+            conn.rollback(); throw e;
+        } finally { conn.setAutoCommit(autoCommitSebelumnya); }
     }
 
     /**

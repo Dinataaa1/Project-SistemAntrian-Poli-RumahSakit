@@ -95,6 +95,16 @@ public class TampilanController implements Initializable {
         }
     }
 
+    @FXML public void handleBukaFarmasi(ActionEvent event) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("Farmasi.fxml"));
+            Parent root = loader.load(); Stage stage = new Stage();
+            stage.setTitle("Antrean Farmasi - RS Sehat Sentosa"); stage.initModality(Modality.APPLICATION_MODAL);
+            if(event!=null && event.getSource() instanceof javafx.scene.Node node) stage.initOwner(node.getScene().getWindow());
+            stage.setScene(new Scene(root, 1000, 620)); stage.showAndWait();
+        } catch(Exception e) { tampilkanPeringatan("Antrean Farmasi","Layar antrean farmasi tidak dapat dibuka."); }
+    }
+
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         rs = RumahSakit.getInstance();
@@ -460,9 +470,7 @@ public class TampilanController implements Initializable {
         }
     }
 
-    /**
-     * Event Handler: Proses Pemeriksaan Selesai.
-     */
+    /** Membuka formulir untuk mencatat hasil medis pasien yang sedang aktif. */
     @FXML
     public void handleProsesPemeriksaan(ActionEvent event) {
         String poliTerpilih = comboPoliAktif.getValue();
@@ -471,21 +479,37 @@ public class TampilanController implements Initializable {
         Poli targetPoli = rs.getPoliBerdasarkanNama(poliTerpilih);
         if (targetPoli == null) return;
 
+        Antrian aktif = targetPoli.getPasienSedangDiperiksa();
+        if (aktif == null) {
+            tampilkanPeringatan("Pemeriksaan", "Belum ada pasien yang sedang diperiksa pada " + poliTerpilih + ".");
+            return;
+        }
         try {
-            // Selesaikan via Service Facade (Database-First)
-            Antrian selesai = rs.selesaikanPemeriksaan(targetPoli.getIdPoli());
-
-            lblNomorAntrian.setText("-");
-            lblPasienAktif.setText("Pemeriksaan selesai. Menunggu antrean berikutnya.");
-
-            tableAntrian.refresh();
-            tampilkanInformasi("Pemeriksaan Selesai", 
-                    "Pemeriksaan pasien " + selesai.getPasien().getNama() + " di " + poliTerpilih + " telah selesai.");
-
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("Pemeriksaan.fxml"));
+            Parent root = loader.load();
+            PemeriksaanController controller = loader.getController();
+            controller.setContext(aktif, targetPoli);
+            Stage stage = new Stage();
+            stage.setTitle("Pemeriksaan Dokter - " + poliTerpilih);
+            stage.initModality(Modality.APPLICATION_MODAL);
+            if (event != null && event.getSource() instanceof javafx.scene.Node node) {
+                stage.initOwner(node.getScene().getWindow());
+            }
+            stage.setScene(new Scene(root));
+            stage.setMinWidth(760);
+            stage.setMinHeight(620);
+            stage.showAndWait();
+            if (controller.isTersimpan()) {
+                tableAntrian.refresh();
+                handleGantiPoliAktif();
+                tampilkanInformasi("Pemeriksaan Tersimpan", "Hasil pemeriksaan tersimpan dan tiket telah selesai.");
+            }
         } catch (IllegalStateException e) {
             tampilkanPeringatan("Pemeriksaan Ditolak", e.getMessage());
         } catch (SQLException e) {
-            tampilkanPeringatan("Kesalahan Database", "Gagal menyelesaikan pemeriksaan: " + e.getMessage());
+            tampilkanPeringatan("Kesalahan Database", "Data pemeriksaan tidak dapat dimuat: " + e.getMessage());
+        } catch (Exception e) {
+            tampilkanPeringatan("Form Pemeriksaan", "Layar pemeriksaan tidak dapat dibuka.");
         }
     }
 

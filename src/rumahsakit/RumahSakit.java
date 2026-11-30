@@ -10,14 +10,21 @@ import dao.PasienDAO;
 import dao.PasienDAOImpl;
 import dao.PoliDAO;
 import dao.PoliDAOImpl;
+import dao.RekamMedisDAO;
+import dao.RekamMedisDAOImpl;
 import database.DatabaseConnection;
 import model.Pasien;
+import model.RekamMedis;
+import model.RiwayatKunjungan;
+import model.ResepItem;
+import model.TiketFarmasi;
 import model.Dokter;
 import model.Gender;
 import poli.Poli;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -47,6 +54,7 @@ public class RumahSakit {
     private final DokterDAO dokterDAO;
     private final PoliDAO poliDAO;
     private final AntrianDAO antrianDAO;
+    private final RekamMedisDAO rekamMedisDAO;
 
     /** Constructor private Singleton */
     private RumahSakit() {
@@ -55,6 +63,7 @@ public class RumahSakit {
         this.dokterDAO = new DokterDAOImpl();
         this.poliDAO = new PoliDAOImpl();
         this.antrianDAO = new AntrianDAOImpl();
+        this.rekamMedisDAO = new RekamMedisDAOImpl();
     }
 
     public static synchronized RumahSakit getInstance() {
@@ -253,6 +262,56 @@ public class RumahSakit {
         poli.setPasienSedangDiperiksa(null);
 
         return aktif;
+    }
+
+    /** Simpan hasil pemeriksaan dan ubah tiket aktif menjadi SELESAI secara atomik. */
+    public synchronized RekamMedis simpanHasilPemeriksaan(int idPoli, int idAntrian, String nipDokter,
+            String keluhanUtama, Integer sistolik, Integer diastolik, String diagnosis, String catatan)
+            throws SQLException {
+        return simpanHasilPemeriksaan(idPoli, idAntrian, nipDokter, keluhanUtama, sistolik, diastolik, diagnosis, catatan, List.of());
+    }
+
+    public synchronized RekamMedis simpanHasilPemeriksaan(int idPoli, int idAntrian, String nipDokter,
+            String keluhanUtama, Integer sistolik, Integer diastolik, String diagnosis, String catatan,
+            List<ResepItem> resep) throws SQLException {
+        Poli poli = mapPoliBerdasarkanId.get(idPoli);
+        if (poli == null) throw new IllegalArgumentException("Poli tidak ditemukan.");
+        Antrian aktif = poli.getPasienSedangDiperiksa();
+        if (aktif == null || aktif.getIdDatabase() != idAntrian || aktif.getIdPoli() != idPoli
+                || aktif.getStatus() != StatusAntrian.SEDANG_DIPERIKSA) {
+            throw new IllegalStateException("Tiket yang dipilih bukan pasien aktif pada poli ini.");
+        }
+        Dokter.validasiNip(nipDokter);
+        Dokter dokter = dokterDAO.cariBerdasarkanNip(nipDokter.trim());
+        if (dokter == null) throw new IllegalArgumentException("Dokter pemeriksa tidak ditemukan.");
+        RekamMedis draft = new RekamMedis(0, idAntrian, dokter.getNip(), LocalDateTime.now(),
+                keluhanUtama, sistolik, diastolik, diagnosis, catatan);
+        if (resep == null) throw new IllegalArgumentException("Data resep tidak valid.");
+        for (ResepItem item : resep) if (item == null) throw new IllegalArgumentException("Item resep tidak valid.");
+        RekamMedis tersimpan = rekamMedisDAO.simpanDanSelesaikan(draft, idPoli, List.copyOf(resep));
+        aktif.setStatus(StatusAntrian.SELESAI);
+        poli.setPasienSedangDiperiksa(null);
+        return tersimpan;
+    }
+
+    /** Riwayat mencakup semua tiket lama; tiket tanpa hasil ditandai tanpa rekam medis. */
+    public synchronized List<RiwayatKunjungan> ambilRiwayatKunjunganPasien(String nik) throws SQLException {
+        Pasien.validasiNik(nik);
+        return rekamMedisDAO.ambilRiwayatPasien(nik.trim());
+    }
+
+    public synchronized List<TiketFarmasi> ambilAntreanFarmasi(LocalDate tanggal) throws SQLException {
+        return rekamMedisDAO.ambilAntreanFarmasi(tanggal == null ? LocalDate.now() : tanggal);
+    }
+
+    public synchronized List<ResepItem> ambilItemResepFarmasi(int idTiket) throws SQLException {
+        if (idTiket <= 0) throw new IllegalArgumentException("Tiket farmasi tidak valid.");
+        return rekamMedisDAO.ambilItemResep(idTiket);
+    }
+
+    public synchronized String lanjutkanStatusFarmasi(int idTiket) throws SQLException {
+        if (idTiket <= 0) throw new IllegalArgumentException("Tiket farmasi tidak valid.");
+        return rekamMedisDAO.lanjutkanStatusFarmasi(idTiket);
     }
 
     /**
