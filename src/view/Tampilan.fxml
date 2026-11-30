@@ -28,6 +28,8 @@
                         </Label>
                      </children>
                   </VBox>
+                  <Button mnemonicParsing="false" onAction="#handleBukaMonitorAntrian" text="📺 MONITOR DISPLAY"
+                          style="-fx-background-color: #0f172a; -fx-text-fill: #38bdf8; -fx-font-weight: bold; -fx-padding: 9px 13px; -fx-background-radius: 5px; -fx-cursor: hand;" />
                   <Button mnemonicParsing="false" onAction="#handleBukaManajemenData" text="MANAJEMEN DATA"
                           style="-fx-background-color: white; -fx-text-fill: #007f7f; -fx-font-weight: bold; -fx-padding: 9px 13px; -fx-background-radius: 5px; -fx-cursor: hand;" />
                </children>

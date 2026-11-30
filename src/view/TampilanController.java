@@ -72,6 +72,36 @@ public class TampilanController implements Initializable {
     private String nikTerakhirDicari;
     private boolean pencarianSelesai;
     private ObservableList<AntrianRow> listAntrianTabel = FXCollections.observableArrayList();
+    private MonitorAntrianController monitorController;
+    private Stage stageMonitor;
+
+    @FXML
+    public void handleBukaMonitorAntrian(ActionEvent event) {
+        try {
+            if (stageMonitor != null && stageMonitor.isShowing()) {
+                stageMonitor.toFront();
+                return;
+            }
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("MonitorAntrian.fxml"));
+            Parent root = loader.load();
+            monitorController = loader.getController();
+
+            stageMonitor = new Stage();
+            stageMonitor.setTitle("Layar Monitor Display Antrean Publik - RS Sehat Sentosa");
+            stageMonitor.setScene(new Scene(root, 1100, 720));
+            stageMonitor.setMinWidth(960);
+            stageMonitor.setMinHeight(640);
+            stageMonitor.setOnCloseRequest(we -> {
+                if (monitorController != null) {
+                    monitorController.stopTimeline();
+                }
+            });
+            stageMonitor.show();
+        } catch (Exception e) {
+            e.printStackTrace();
+            tampilkanPeringatan("Monitor Antrean", "Layar monitor display tidak dapat dibuka: " + e.getMessage());
+        }
+    }
 
     @FXML
     public void handleBukaManajemenData(ActionEvent event) {
@@ -448,10 +478,21 @@ public class TampilanController implements Initializable {
             }
 
             // Perbarui label monitor & refresh tabel
-            lblNomorAntrian.setText(AntrianRow.formatKodeAntrian(poliTerpilih, dipanggil.getNomorAntrian()));
-            lblPasienAktif.setText(dipanggil.getPasien().getNama() + " (" + dipanggil.getKeluhan() + ")");
+            String kodeAntrian = AntrianRow.formatKodeAntrian(poliTerpilih, dipanggil.getNomorAntrian());
+            String namaPasien = dipanggil.getPasien().getNama();
+
+            lblNomorAntrian.setText(kodeAntrian);
+            lblPasienAktif.setText(namaPasien + " (" + dipanggil.getKeluhan() + ")");
 
             tableAntrian.refresh();
+
+            // Panggil Audio Pengumuman Suara Otomatis
+            AudioAnnouncer.panggil(kodeAntrian, poliTerpilih, namaPasien);
+
+            // Sinkronkan ke Layar Monitor Display jika sedang terbuka
+            if (monitorController != null && stageMonitor != null && stageMonitor.isShowing()) {
+                monitorController.perbaruiPanggilanUtama(kodeAntrian, poliTerpilih, namaPasien);
+            }
 
         } catch (IllegalStateException e) {
             tampilkanPeringatan("Panggilan Ditolak", e.getMessage());
