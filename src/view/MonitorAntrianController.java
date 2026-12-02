@@ -42,6 +42,7 @@ public class MonitorAntrianController implements Initializable {
     private String nomorTerakhirPanggil = "-";
     private String namaPasienTerakhir = "";
     private String namaPoliTerakhir = "";
+    private AudioAnnouncer.AnnouncementHandler announcementHandler = AudioAnnouncer::panggil;
 
     private Timeline timelineRefresh;
     private Timeline timelineJam;
@@ -49,9 +50,16 @@ public class MonitorAntrianController implements Initializable {
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         rs = RumahSakit.getInstance();
+        DiagnosticLog.info("Monitor", "FXML controller diinisialisasi; instance="
+                + Integer.toHexString(System.identityHashCode(this)) + "; fxThread="
+                + Platform.isFxApplicationThread() + ".");
         initJamDigital();
         refreshTampilanMonitor();
         initAutoRefresh();
+    }
+
+    void setAnnouncementHandler(AudioAnnouncer.AnnouncementHandler handler) {
+        announcementHandler = Objects.requireNonNull(handler, "Announcement handler tidak boleh null.");
     }
 
     private void initJamDigital() {
@@ -79,7 +87,7 @@ public class MonitorAntrianController implements Initializable {
      * Memperbarui visualisasi kartu poli pada layar monitor.
      */
     public void refreshTampilanMonitor() {
-        Platform.runLater(() -> {
+        jalankanDiFxThread(() -> {
             try {
                 gridPoliStatus.getChildren().clear();
                 List<Poli> daftarPoli = rs.getDaftarPoli();
@@ -99,9 +107,17 @@ public class MonitorAntrianController implements Initializable {
                     }
                 }
             } catch (Exception e) {
-                System.err.println("[MonitorAntrian] Error refresh: " + e.getMessage());
+                DiagnosticLog.error("Monitor", "Gagal refresh kartu poli.", e);
             }
         });
+    }
+
+    private void jalankanDiFxThread(Runnable tindakan) {
+        if (Platform.isFxApplicationThread()) {
+            tindakan.run();
+        } else {
+            Platform.runLater(tindakan);
+        }
     }
 
     /**
@@ -138,14 +154,14 @@ public class MonitorAntrianController implements Initializable {
         Label lblJudulNo = new Label("SEDANG DIPANGGIL");
         lblJudulNo.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #5eead4;");
 
-        // Cari pasien status DIPANGGIL di poli ini
+        // Cari pasien yang sedang dipanggil/diperiksa di poli ini
         String nomorDisplay = "---";
         String pasienDisplay = "Belum ada panggilan";
 
         Queue<Antrian> antreanQueue = p.getDaftarAntrian();
-        Antrian sedangDipanggil = antreanQueue != null ? antreanQueue.peek() : null;
+        Antrian sedangDipanggil = p.getPasienSedangDiperiksa();
 
-        if (sedangDipanggil != null && sedangDipanggil.getStatus() == StatusAntrian.DIPANGGIL) {
+        if (sedangDipanggil != null && sedangDipanggil.getStatus() == StatusAntrian.SEDANG_DIPERIKSA) {
             nomorDisplay = AntrianRow.formatKodeAntrian(p.getNamaPoli(), sedangDipanggil.getNomorAntrian());
             pasienDisplay = sedangDipanggil.getPasien().getNama();
         }
@@ -181,22 +197,29 @@ public class MonitorAntrianController implements Initializable {
      * Memperbarui informasi banner utama nomor yang baru saja dipanggil.
      */
     public void perbaruiPanggilanUtama(String kodeAntrian, String namaPoli, String namaPasien) {
-        this.nomorTerakhirPanggil = kodeAntrian;
-        this.namaPoliTerakhir = namaPoli;
-        this.namaPasienTerakhir = namaPasien;
-
-        Platform.runLater(() -> {
+        jalankanDiFxThread(() -> {
+            this.nomorTerakhirPanggil = kodeAntrian;
+            this.namaPoliTerakhir = namaPoli;
+            this.namaPasienTerakhir = namaPasien;
             lblNomorDipanggilBesar.setText(kodeAntrian);
             lblNamaPasienDipanggil.setText(namaPasien);
             lblPoliTujuanDipanggil.setText("Silakan menuju ke " + namaPoli.toUpperCase() + " sekarang.");
+            DiagnosticLog.info("Monitor", "Callout diperbarui; instance="
+                    + Integer.toHexString(System.identityHashCode(this))
+                    + "; kode=" + kodeAntrian + "; fxThread=" + Platform.isFxApplicationThread() + ".");
             refreshTampilanMonitor();
         });
     }
 
     @FXML
     public void handleUlangiAudio() {
-        if (!nomorTerakhirPanggil.equals("-")) {
-            AudioAnnouncer.panggil(nomorTerakhirPanggil, namaPoliTerakhir, namaPasienTerakhir);
+        if (nomorTerakhirPanggil.equals("-")) {
+            DiagnosticLog.warn("Monitor", "Panggil ulang dilewati: belum ada nomor panggilan.");
+            return;
         }
+        DiagnosticLog.info("Monitor", "Panggil ulang diminta; kode=" + nomorTerakhirPanggil
+                + "; fxThread=" + Platform.isFxApplicationThread() + ".");
+        perbaruiPanggilanUtama(nomorTerakhirPanggil, namaPoliTerakhir, namaPasienTerakhir);
+        announcementHandler.panggil(nomorTerakhirPanggil, namaPoliTerakhir, namaPasienTerakhir);
     }
 }

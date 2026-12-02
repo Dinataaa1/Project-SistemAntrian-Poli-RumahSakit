@@ -9,6 +9,7 @@ import rumahsakit.RumahSakit;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -74,17 +75,29 @@ public class TampilanController implements Initializable {
     private ObservableList<AntrianRow> listAntrianTabel = FXCollections.observableArrayList();
     private MonitorAntrianController monitorController;
     private Stage stageMonitor;
+    private String kodeAntrianTerakhir;
+    private String namaPoliTerakhir;
+    private String namaPasienTerakhir;
+    private AudioAnnouncer.AnnouncementHandler announcementHandler = AudioAnnouncer::panggil;
 
     @FXML
     public void handleBukaMonitorAntrian(ActionEvent event) {
         try {
             if (stageMonitor != null && stageMonitor.isShowing()) {
                 stageMonitor.toFront();
+                perbaruiMonitorDenganPanggilanTerakhir();
                 return;
             }
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("MonitorAntrian.fxml"));
+            URL fxmlLocation = getClass().getResource("MonitorAntrian.fxml");
+            if (fxmlLocation == null) {
+                fxmlLocation = getClass().getResource("/view/MonitorAntrian.fxml");
+            }
+            if (fxmlLocation == null) {
+                throw new IllegalStateException("File FXML 'MonitorAntrian.fxml' tidak ditemukan di package view.");
+            }
+            FXMLLoader loader = new FXMLLoader(fxmlLocation);
             Parent root = loader.load();
-            monitorController = loader.getController();
+            MonitorAntrianController controller = loader.getController();
 
             stageMonitor = new Stage();
             stageMonitor.setTitle("Layar Monitor Display Antrean Publik - RS Sehat Sentosa");
@@ -92,14 +105,36 @@ public class TampilanController implements Initializable {
             stageMonitor.setMinWidth(960);
             stageMonitor.setMinHeight(640);
             stageMonitor.setOnCloseRequest(we -> {
-                if (monitorController != null) {
-                    monitorController.stopTimeline();
+                if (controller != null) {
+                    controller.stopTimeline();
                 }
             });
             stageMonitor.show();
+            setMonitorController(controller);
         } catch (Exception e) {
-            e.printStackTrace();
+            DiagnosticLog.error("Monitor", "Layar monitor gagal dibuka.", e);
             tampilkanPeringatan("Monitor Antrean", "Layar monitor display tidak dapat dibuka: " + e.getMessage());
+        }
+    }
+
+    void setMonitorController(MonitorAntrianController controller) {
+        monitorController = controller;
+        DiagnosticLog.info("Monitor", "Controller terhubung; instance="
+                + (controller == null ? "null" : Integer.toHexString(System.identityHashCode(controller))) + ".");
+        perbaruiMonitorDenganPanggilanTerakhir();
+    }
+
+    void setAnnouncementHandler(AudioAnnouncer.AnnouncementHandler handler) {
+        announcementHandler = Objects.requireNonNull(handler, "Announcement handler tidak boleh null.");
+    }
+
+    private void perbaruiMonitorDenganPanggilanTerakhir() {
+        if (monitorController != null && kodeAntrianTerakhir != null) {
+            DiagnosticLog.info("Monitor", "Mengirim panggilan terakhir ke instance="
+                    + Integer.toHexString(System.identityHashCode(monitorController))
+                    + "; kode=" + kodeAntrianTerakhir + ".");
+            monitorController.perbaruiPanggilanUtama(
+                    kodeAntrianTerakhir, namaPoliTerakhir, namaPasienTerakhir);
         }
     }
 
@@ -473,40 +508,61 @@ public class TampilanController implements Initializable {
     @FXML
     public void handlePanggilAntrian(ActionEvent event) {
         String poliTerpilih = comboPoliAktif.getValue();
-        if (poliTerpilih == null) return;
+        DiagnosticLog.info("QueueCall", "Tombol panggil diterima; fxThread="
+                + Platform.isFxApplicationThread() + "; poli=" + poliTerpilih + ".");
+        if (poliTerpilih == null) {
+            DiagnosticLog.warn("QueueCall", "Panggilan dilewati: tidak ada poli aktif terpilih.");
+            return;
+        }
 
         Poli targetPoli = rs.getPoliBerdasarkanNama(poliTerpilih);
-        if (targetPoli == null) return;
+        if (targetPoli == null) {
+            DiagnosticLog.warn("QueueCall", "Panggilan dilewati: poli tidak ditemukan; poli=" + poliTerpilih + ".");
+            return;
+        }
 
         try {
             // Panggil via Service Facade (Database-First)
             Antrian dipanggil = rs.panggilPasienBerikutnya(targetPoli.getIdPoli());
 
             if (dipanggil == null) {
+                DiagnosticLog.warn("QueueCall", "Service mengembalikan antrean kosong; poli=" + poliTerpilih + ".");
                 tampilkanPeringatan("Antrean Kosong", "Tidak ada antrean yang menunggu di " + poliTerpilih);
                 return;
             }
 
-            // Perbarui label monitor & refresh tabel
             String kodeAntrian = AntrianRow.formatKodeAntrian(poliTerpilih, dipanggil.getNomorAntrian());
             String namaPasien = dipanggil.getPasien().getNama();
+            kodeAntrianTerakhir = kodeAntrian;
+            namaPoliTerakhir = poliTerpilih;
+            namaPasienTerakhir = namaPasien;
+            DiagnosticLog.info("QueueCall", "Service memanggil tiket; kode=" + kodeAntrian
+                    + "; status=" + dipanggil.getStatus() + "; fxThread="
+                    + Platform.isFxApplicationThread() + ".");
 
             lblNomorAntrian.setText(kodeAntrian);
             lblPasienAktif.setText(namaPasien + " (" + dipanggil.getKeluhan() + ")");
 
             tableAntrian.refresh();
 
-            // Panggil Audio Pengumuman Suara Otomatis
-            AudioAnnouncer.panggil(kodeAntrian, poliTerpilih, namaPasien);
+            announcementHandler.panggil(kodeAntrian, poliTerpilih, namaPasien);
+            DiagnosticLog.info("QueueCall", "Permintaan AudioAnnouncer dikirim; kode=" + kodeAntrian + ".");
 
-            // Sinkronkan ke Layar Monitor Display jika sedang terbuka
-            if (monitorController != null && stageMonitor != null && stageMonitor.isShowing()) {
+            if (monitorController != null) {
+                DiagnosticLog.info("QueueCall", "Memperbarui monitor; instance="
+                        + Integer.toHexString(System.identityHashCode(monitorController))
+                        + "; stageShowing=" + (stageMonitor != null && stageMonitor.isShowing()) + ".");
                 monitorController.perbaruiPanggilanUtama(kodeAntrian, poliTerpilih, namaPasien);
+            } else {
+                DiagnosticLog.info("QueueCall", "Belum ada controller monitor; panggilan terakhir disimpan.");
             }
 
         } catch (IllegalStateException e) {
+            DiagnosticLog.warn("QueueCall", "Service menolak panggilan; poli=" + poliTerpilih
+                    + "; alasan=" + e.getMessage() + ".");
             tampilkanPeringatan("Panggilan Ditolak", e.getMessage());
         } catch (SQLException e) {
+            DiagnosticLog.error("QueueCall", "Database gagal memproses panggilan; poli=" + poliTerpilih + ".", e);
             tampilkanPeringatan("Kesalahan Database", "Gagal memanggil antrean: " + e.getMessage());
         }
     }
@@ -543,6 +599,9 @@ public class TampilanController implements Initializable {
             if (controller.isTersimpan()) {
                 tableAntrian.refresh();
                 handleGantiPoliAktif();
+                if (monitorController != null && stageMonitor != null && stageMonitor.isShowing()) {
+                    monitorController.refreshTampilanMonitor();
+                }
                 tampilkanInformasi("Pemeriksaan Tersimpan", "Hasil pemeriksaan tersimpan dan tiket telah selesai.");
             }
         } catch (IllegalStateException e) {
@@ -581,6 +640,9 @@ public class TampilanController implements Initializable {
             boolean sukses = rs.batalkanAntrian(tiket.getIdDatabase(), idPoli, tiket);
             if (sukses) {
                 tableAntrian.refresh();
+                if (monitorController != null && stageMonitor != null && stageMonitor.isShowing()) {
+                    monitorController.refreshTampilanMonitor();
+                }
                 tampilkanInformasi("Pembatalan Berhasil", 
                         "Tiket antrean " + barisTerpilih.getKodeAntrian() + " (" + barisTerpilih.getNama() + ") berhasil dibatalkan.");
             } else {

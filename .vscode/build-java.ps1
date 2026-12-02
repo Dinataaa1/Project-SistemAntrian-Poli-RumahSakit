@@ -48,7 +48,7 @@ $javaSources = @(Get-ChildItem -LiteralPath $sourceRoot -Recurse -File -Filter '
 if ($javaSources.Count -eq 0) { throw "Tidak ada source Java di $sourceRoot." }
 New-Item -ItemType Directory -Path $outputRoot -Force | Out-Null
 
-& $javac -encoding UTF-8 --module-path $javaFxLib --add-modules 'javafx.controls,javafx.fxml' `
+& $javac -encoding UTF-8 --module-path $javaFxLib --add-modules 'javafx.controls,javafx.fxml,javafx.media' `
     -cp $libraryPath -d $outputRoot $javaSources
 if ($LASTEXITCODE -ne 0) { throw "Kompilasi Java gagal dengan exit code $LASTEXITCODE." }
 

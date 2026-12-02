@@ -7,7 +7,7 @@
             "request": "launch",
             "mainClass": "view.App",
             "preLaunchTask": "Build JavaFX app and copy resources",
-            "vmArgs": "--module-path \"${env:JAVA_FX_HOME}/lib\" --add-modules javafx.controls,javafx.fxml"
+            "vmArgs": "--module-path \"${env:JAVA_FX_HOME}/lib\" --add-modules javafx.controls,javafx.fxml,javafx.media"
         },
         {
             "type": "java",
@@ -15,7 +15,7 @@
             "request": "launch",
             "mainClass": "Main",
             "preLaunchTask": "Build JavaFX app and copy resources",
-            "vmArgs": "--module-path \"${env:JAVA_FX_HOME}/lib\" --add-modules javafx.controls,javafx.fxml"
+            "vmArgs": "--module-path \"${env:JAVA_FX_HOME}/lib\" --add-modules javafx.controls,javafx.fxml,javafx.media"
         }
     ]
 }

@@ -6,6 +6,8 @@ $regressionDb = Join-Path $work 'regression.db'
 $crudDb = Join-Path $work 'master-crud.db'
 $patientRegistrationDb = Join-Path $work 'patient-registration.db'
 $medicalRecordDb = Join-Path $work 'medical-record.db'
+$audioMonitorDb = Join-Path $work 'audio-monitor.db'
+$audioMonitorLog = Join-Path $work 'audio-monitor-diagnostics.log'
 $libraryPath = (Join-Path $root 'lib\*')
 $javaFxRoot = $env:JAVA_FX_HOME
 if ([string]::IsNullOrWhiteSpace($javaFxRoot)) {
@@ -44,6 +46,7 @@ $sources += Join-Path $PSScriptRoot 'MasterCrudTests.java'
 $sources += Join-Path $PSScriptRoot 'PatientRegistrationTests.java'
 $sources += Join-Path $PSScriptRoot 'TicketDisplayTests.java'
 $sources += Join-Path $PSScriptRoot 'MedicalRecordTests.java'
+$sources += Join-Path $PSScriptRoot 'view\AudioMonitorTests.java'
 
 if (Test-Path -LiteralPath $javaFxLib) {
     & $javac -encoding UTF-8 --module-path $javaFxLib --add-modules javafx.controls,javafx.fxml `
@@ -53,6 +56,12 @@ if (Test-Path -LiteralPath $javaFxLib) {
     & $javac -encoding UTF-8 -cp $libraryPath -d $classes $sources
 }
 if ($LASTEXITCODE -ne 0) { throw "javac failed with exit code $LASTEXITCODE" }
+
+$viewOutput = Join-Path $classes 'view'
+New-Item -ItemType Directory -Path $viewOutput -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path $root 'src\view\Tampilan.fxml') -Destination $viewOutput -Force
+Copy-Item -LiteralPath (Join-Path $root 'src\view\MonitorAntrian.fxml') -Destination $viewOutput -Force
+
 if (Test-Path -LiteralPath $javaFxLib) {
     & $java "-Drumahsakit.db.path=$regressionDb" --module-path $javaFxLib --add-modules javafx.controls,javafx.fxml `
         -cp "$classes;$libraryPath" RegressionTests
@@ -92,6 +101,16 @@ if (Test-Path -LiteralPath $javaFxLib) {
     & $java "-Drumahsakit.db.path=$medicalRecordDb" -cp "$classes;$libraryPath" MedicalRecordTests
 }
 if ($LASTEXITCODE -ne 0) { throw "Medical record tests failed with exit code $LASTEXITCODE" }
+
+if (Test-Path -LiteralPath $javaFxLib) {
+    & $java "-Drumahsakit.db.path=$audioMonitorDb" "-Drs.diagnostics.log.path=$audioMonitorLog" `
+        --module-path $javaFxLib --add-modules javafx.controls,javafx.fxml `
+        -cp "$classes;$libraryPath" view.AudioMonitorTests
+} else {
+    & $java "-Drumahsakit.db.path=$audioMonitorDb" "-Drs.diagnostics.log.path=$audioMonitorLog" `
+        -cp "$classes;$libraryPath" view.AudioMonitorTests
+}
+if ($LASTEXITCODE -ne 0) { throw "Audio/monitor tests failed with exit code $LASTEXITCODE" }
 
 $resolvedWork = [System.IO.Path]::GetFullPath($work)
 $resolvedTempRoot = [System.IO.Path]::GetFullPath([System.IO.Path]::GetTempPath()).TrimEnd('\') + '\'
