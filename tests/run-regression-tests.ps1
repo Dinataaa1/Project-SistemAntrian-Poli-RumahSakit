@@ -61,6 +61,7 @@ $viewOutput = Join-Path $classes 'view'
 New-Item -ItemType Directory -Path $viewOutput -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $root 'src\view\Tampilan.fxml') -Destination $viewOutput -Force
 Copy-Item -LiteralPath (Join-Path $root 'src\view\MonitorAntrian.fxml') -Destination $viewOutput -Force
+Copy-Item -LiteralPath (Join-Path $root 'src\view\RiwayatPemeriksaan.fxml') -Destination $viewOutput -Force
 
 if (Test-Path -LiteralPath $javaFxLib) {
     & $java "-Drumahsakit.db.path=$regressionDb" --module-path $javaFxLib --add-modules javafx.controls,javafx.fxml `

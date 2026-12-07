@@ -16,6 +16,7 @@ import database.DatabaseConnection;
 import model.Pasien;
 import model.RekamMedis;
 import model.RiwayatKunjungan;
+import model.RiwayatPemeriksaan;
 import model.ResepItem;
 import model.TiketFarmasi;
 import model.Dokter;
@@ -298,6 +299,20 @@ public class RumahSakit {
     public synchronized List<RiwayatKunjungan> ambilRiwayatKunjunganPasien(String nik) throws SQLException {
         Pasien.validasiNik(nik);
         return rekamMedisDAO.ambilRiwayatPasien(nik.trim());
+    }
+
+    /** Mengambil riwayat lengkap pemeriksaan dokter, dapat difilter per poli dan/atau tanggal. */
+    public synchronized List<RiwayatPemeriksaan> ambilRiwayatPemeriksaan(Integer idPoli, LocalDate tanggal)
+            throws SQLException {
+        return rekamMedisDAO.ambilRiwayatPemeriksaan(idPoli, tanggal);
+    }
+
+    /** Mengambil daftar item resep obat untuk satu rekam medis. */
+    public synchronized List<ResepItem> ambilItemResepRekamMedis(int idRekamMedis) throws SQLException {
+        if (idRekamMedis <= 0) {
+            throw new IllegalArgumentException("ID rekam medis tidak valid.");
+        }
+        return rekamMedisDAO.ambilItemResepBerdasarkanRekamMedis(idRekamMedis);
     }
 
     public synchronized List<TiketFarmasi> ambilAntreanFarmasi(LocalDate tanggal) throws SQLException {

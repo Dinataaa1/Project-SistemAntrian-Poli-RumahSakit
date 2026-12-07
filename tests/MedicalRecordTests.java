@@ -88,9 +88,38 @@ public class MedicalRecordTests {
                 "completed ticket cannot be recorded twice");
 
         testPrescriptionAndPharmacy(rs,poli,pengganti);
+        testPerPoliExaminationHistory(rs, poli, pengganti);
 
         verifyChildProcess();
         System.out.println("PASSED: " + passed + " medical record checks");
+    }
+
+    private static void testPerPoliExaminationHistory(RumahSakit rs, Poli poliPertama, Dokter pengganti) throws Exception {
+        Poli poliKedua = rs.getDaftarPoli().get(1);
+        Pasien pasienPoli2 = new Pasien("9000000000000319", "Hendra Wijaya", Gender.LAKI_LAKI);
+        rs.tambahPasien(pasienPoli2);
+        Antrian tiketPoli2 = rs.daftarkanPasien(pasienPoli2, poliKedua.getIdPoli(), "Gigi ngilu", java.time.LocalDate.now());
+        rs.panggilPasienBerikutnya(poliKedua.getIdPoli());
+        RekamMedis rmPoli2 = rs.simpanHasilPemeriksaan(poliKedua.getIdPoli(), tiketPoli2.getIdDatabase(),
+                poliKedua.getDokter().getNip(), "Ngilu saat minum dingin", 118, 76, "Karies gigi", "Kontrol 1 minggu");
+
+        List<model.RiwayatPemeriksaan> semua = rs.ambilRiwayatPemeriksaan(null, null);
+        List<model.RiwayatPemeriksaan> hanyaPoli1 = rs.ambilRiwayatPemeriksaan(poliPertama.getIdPoli(), null);
+        List<model.RiwayatPemeriksaan> hanyaPoli2 = rs.ambilRiwayatPemeriksaan(poliKedua.getIdPoli(), java.time.LocalDate.now());
+        List<model.RiwayatPemeriksaan> tanggalKosong = rs.ambilRiwayatPemeriksaan(null, java.time.LocalDate.now().plusDays(10));
+
+        check(semua.size() > hanyaPoli1.size() && !hanyaPoli1.isEmpty(),
+                "all-poli examination history includes records across multiple polis");
+        check(hanyaPoli1.stream().allMatch(r -> r.getIdPoli() == poliPertama.getIdPoli()),
+                "per-poli history filter returns only records for the selected poli");
+        check(hanyaPoli2.size() == 1 && hanyaPoli2.get(0).getIdRekamMedis() == rmPoli2.getIdRekamMedis()
+                        && "Karies gigi".equals(hanyaPoli2.get(0).getDiagnosis()),
+                "second poli has its own isolated examination history with date and diagnosis");
+        check(tanggalKosong.isEmpty(), "date filter excludes dates without examinations");
+        int rmDenganResep = hanyaPoli1.stream().filter(r -> r.getJumlahItemResep() > 0).findFirst()
+                .map(model.RiwayatPemeriksaan::getIdRekamMedis).orElse(-1);
+        check(rmDenganResep > 0 && !rs.ambilItemResepRekamMedis(rmDenganResep).isEmpty(),
+                "prescription items can be loaded for an examination history entry");
     }
 
     private static void testPrescriptionAndPharmacy(RumahSakit rs,Poli poli,Dokter pengganti) throws Exception {

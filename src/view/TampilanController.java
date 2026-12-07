@@ -4,11 +4,15 @@ import antrian.Antrian;
 import antrian.StatusAntrian;
 import model.Gender;
 import model.Pasien;
+import model.ResepItem;
+import model.RiwayatPemeriksaan;
 import poli.Poli;
 import rumahsakit.RumahSakit;
 
+import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -57,6 +61,8 @@ public class TampilanController implements Initializable {
     @FXML private Button btnBatal;
 
     // --- Tabel Antrean Keseluruhan ---
+    @FXML private ComboBox<String> comboFilterPoliAntrian;
+    @FXML private Label lblInfoAntrian;
     @FXML private TableView<AntrianRow> tableAntrian;
     @FXML private TableColumn<AntrianRow, String> colNo;
     @FXML private TableColumn<AntrianRow, String> colNik;
@@ -67,12 +73,34 @@ public class TampilanController implements Initializable {
     @FXML private TableColumn<AntrianRow, String> colStatus;
     @FXML private Button btnLihatTiket;
 
+    // --- Tab Riwayat Pemeriksaan (Per Poli) ---
+    @FXML private ComboBox<String> comboFilterPoliRiwayat;
+    @FXML private CheckBox chkRiwayatSemuaTanggal;
+    @FXML private DatePicker datePickerRiwayat;
+    @FXML private TextField txtCariRiwayat;
+    @FXML private Button btnDetailRiwayat;
+    @FXML private Label lblInfoRiwayatMain;
+    @FXML private TableView<RiwayatPemeriksaan> tableRiwayatMain;
+    @FXML private TableColumn<RiwayatPemeriksaan, String> colRwKode;
+    @FXML private TableColumn<RiwayatPemeriksaan, String> colRwWaktu;
+    @FXML private TableColumn<RiwayatPemeriksaan, String> colRwPoli;
+    @FXML private TableColumn<RiwayatPemeriksaan, String> colRwNik;
+    @FXML private TableColumn<RiwayatPemeriksaan, String> colRwPasien;
+    @FXML private TableColumn<RiwayatPemeriksaan, String> colRwDokter;
+    @FXML private TableColumn<RiwayatPemeriksaan, String> colRwTensi;
+    @FXML private TableColumn<RiwayatPemeriksaan, String> colRwDiagnosis;
+    @FXML private TableColumn<RiwayatPemeriksaan, String> colRwResep;
+
     // --- Service Layer ---
+    private static final String PILIHAN_SEMUA_POLI = "Semua Poli";
     private RumahSakit rs;
     private Pasien pasienHasilPencarian;
     private String nikTerakhirDicari;
     private boolean pencarianSelesai;
     private ObservableList<AntrianRow> listAntrianTabel = FXCollections.observableArrayList();
+    private FilteredList<AntrianRow> filteredAntrianTabel;
+    private ObservableList<RiwayatPemeriksaan> listRiwayatMain = FXCollections.observableArrayList();
+    private List<RiwayatPemeriksaan> riwayatMainTerload = new ArrayList<>();
     private MonitorAntrianController monitorController;
     private Stage stageMonitor;
     private String kodeAntrianTerakhir;
@@ -155,8 +183,46 @@ public class TampilanController implements Initializable {
             stage.showAndWait();
             perbaruiPilihanPoli(idPoliDaftar, idPoliAktif);
             pulihkanDataHariIni();
+            muatRiwayatPemeriksaanMain();
         } catch (Exception e) {
             tampilkanPeringatan("Manajemen Data", "Layar manajemen data tidak dapat dibuka.");
+        }
+    }
+
+    @FXML
+    public void handleBukaRiwayatPemeriksaan(ActionEvent event) {
+        try {
+            URL fxmlLocation = getClass().getResource("RiwayatPemeriksaan.fxml");
+            if (fxmlLocation == null) {
+                fxmlLocation = getClass().getResource("/view/RiwayatPemeriksaan.fxml");
+            }
+            if (fxmlLocation == null) {
+                throw new IllegalStateException("File FXML 'RiwayatPemeriksaan.fxml' tidak ditemukan di package view.");
+            }
+            FXMLLoader loader = new FXMLLoader(fxmlLocation);
+            Parent root = loader.load();
+            RiwayatPemeriksaanController controller = loader.getController();
+            if (comboFilterPoliRiwayat != null && comboFilterPoliRiwayat.getValue() != null
+                    && !PILIHAN_SEMUA_POLI.equals(comboFilterPoliRiwayat.getValue())) {
+                Poli poli = rs.getPoliBerdasarkanNama(comboFilterPoliRiwayat.getValue());
+                if (poli != null) {
+                    controller.pilihPoli(poli.getIdPoli());
+                }
+            }
+
+            Stage stage = new Stage();
+            stage.setTitle("Riwayat Pemeriksaan Poliklinik - RS Sehat Sentosa");
+            stage.initModality(Modality.APPLICATION_MODAL);
+            if (event != null && event.getSource() instanceof javafx.scene.Node node) {
+                stage.initOwner(node.getScene().getWindow());
+            }
+            stage.setScene(new Scene(root, 1120, 740));
+            stage.setMinWidth(960);
+            stage.setMinHeight(640);
+            stage.showAndWait();
+            muatRiwayatPemeriksaanMain();
+        } catch (Exception e) {
+            tampilkanPeringatan("Riwayat Pemeriksaan", "Layar riwayat pemeriksaan tidak dapat dibuka: " + e.getMessage());
         }
     }
 
@@ -167,6 +233,7 @@ public class TampilanController implements Initializable {
             stage.setTitle("Antrean Farmasi - RS Sehat Sentosa"); stage.initModality(Modality.APPLICATION_MODAL);
             if(event!=null && event.getSource() instanceof javafx.scene.Node node) stage.initOwner(node.getScene().getWindow());
             stage.setScene(new Scene(root, 1000, 620)); stage.showAndWait();
+            muatRiwayatPemeriksaanMain();
         } catch(Exception e) { tampilkanPeringatan("Antrean Farmasi","Layar antrean farmasi tidak dapat dibuka."); }
     }
 
@@ -181,9 +248,11 @@ public class TampilanController implements Initializable {
             // 2. Siapkan Komponen Form & Tabel
             initFormComponents();
             initTableColumns();
+            initRiwayatMainSection();
 
-            // 3. Pulihkan Data Antrean Hari Ini dari SQLite (Recovery)
+            // 3. Pulihkan Data Antrean Hari Ini & Riwayat Pemeriksaan dari SQLite
             pulihkanDataHariIni();
+            muatRiwayatPemeriksaanMain();
 
         } catch (SQLException e) {
             tampilkanPeringatan("Kesalahan Database", "Gagal menginisialisasi sistem: " + e.getMessage());
@@ -268,6 +337,21 @@ public class TampilanController implements Initializable {
         }
         comboPoliDaftar.setItems(daftarNamaPoli);
         comboPoliAktif.setItems(daftarNamaPoli);
+
+        ObservableList<String> filterPoli = FXCollections.observableArrayList();
+        filterPoli.add(PILIHAN_SEMUA_POLI);
+        filterPoli.addAll(daftarNamaPoli);
+        if (comboFilterPoliAntrian != null) {
+            String prev = comboFilterPoliAntrian.getValue();
+            comboFilterPoliAntrian.setItems(filterPoli);
+            comboFilterPoliAntrian.setValue(prev != null && filterPoli.contains(prev) ? prev : PILIHAN_SEMUA_POLI);
+        }
+        if (comboFilterPoliRiwayat != null) {
+            String prev = comboFilterPoliRiwayat.getValue();
+            comboFilterPoliRiwayat.setItems(FXCollections.observableArrayList(filterPoli));
+            comboFilterPoliRiwayat.setValue(prev != null && filterPoli.contains(prev) ? prev : PILIHAN_SEMUA_POLI);
+        }
+
         pilihPoli(comboPoliDaftar, idDaftar);
         pilihPoli(comboPoliAktif, idAktif);
         handleGantiPoliAktif();
@@ -315,10 +399,30 @@ public class TampilanController implements Initializable {
             }
         });
 
-        tableAntrian.setItems(listAntrianTabel);
+        filteredAntrianTabel = new FilteredList<>(listAntrianTabel, row -> true);
+        tableAntrian.setItems(filteredAntrianTabel);
+        if (comboFilterPoliAntrian != null) {
+            comboFilterPoliAntrian.valueProperty().addListener((obs, oldVal, newVal) -> terapkanFilterAntrian());
+        }
         btnLihatTiket.setDisable(true);
         tableAntrian.getSelectionModel().selectedItemProperty().addListener(
                 (observable, sebelumnya, terpilih) -> btnLihatTiket.setDisable(terpilih == null));
+    }
+
+    private void terapkanFilterAntrian() {
+        if (filteredAntrianTabel == null) return;
+        String poliFilter = comboFilterPoliAntrian != null ? comboFilterPoliAntrian.getValue() : PILIHAN_SEMUA_POLI;
+        filteredAntrianTabel.setPredicate(row -> poliFilter == null
+                || PILIHAN_SEMUA_POLI.equals(poliFilter)
+                || poliFilter.equals(row.getPoli()));
+        perbaruiLabelInfoAntrian();
+    }
+
+    private void perbaruiLabelInfoAntrian() {
+        if (lblInfoAntrian == null || filteredAntrianTabel == null) return;
+        String poliFilter = comboFilterPoliAntrian != null && comboFilterPoliAntrian.getValue() != null
+                ? comboFilterPoliAntrian.getValue() : PILIHAN_SEMUA_POLI;
+        lblInfoAntrian.setText("Menampilkan " + filteredAntrianTabel.size() + " antrean (" + poliFilter + ")");
     }
 
     /**
@@ -338,6 +442,7 @@ public class TampilanController implements Initializable {
             }
 
             // Perbarui tampilan monitor poli aktif
+            terapkanFilterAntrian();
             handleGantiPoliAktif();
 
         } catch (SQLException e) {
@@ -435,6 +540,7 @@ public class TampilanController implements Initializable {
             // Tambahkan ke tabel GUI
             AntrianRow rowBaru = new AntrianRow(tiketBaru, namaPoli, targetPoli);
             listAntrianTabel.add(rowBaru);
+            perbaruiLabelInfoAntrian();
 
             // Reset form input
             txtNik.clear();
@@ -598,7 +704,9 @@ public class TampilanController implements Initializable {
             stage.showAndWait();
             if (controller.isTersimpan()) {
                 tableAntrian.refresh();
+                perbaruiLabelInfoAntrian();
                 handleGantiPoliAktif();
+                muatRiwayatPemeriksaanMain();
                 if (monitorController != null && stageMonitor != null && stageMonitor.isShowing()) {
                     monitorController.refreshTampilanMonitor();
                 }
@@ -640,6 +748,7 @@ public class TampilanController implements Initializable {
             boolean sukses = rs.batalkanAntrian(tiket.getIdDatabase(), idPoli, tiket);
             if (sukses) {
                 tableAntrian.refresh();
+                perbaruiLabelInfoAntrian();
                 if (monitorController != null && stageMonitor != null && stageMonitor.isShowing()) {
                     monitorController.refreshTampilanMonitor();
                 }
@@ -651,6 +760,165 @@ public class TampilanController implements Initializable {
         } catch (Exception e) {
             tampilkanPeringatan("Kesalahan", "Gagal membatalkan antrean: " + e.getMessage());
         }
+    }
+
+    private void initRiwayatMainSection() {
+        if (tableRiwayatMain == null) return;
+        colRwKode.setCellValueFactory(cell -> new SimpleStringProperty(
+                AntrianRow.formatKodeAntrian(cell.getValue().getNamaPoli(), cell.getValue().getNomorAntrian())));
+        colRwWaktu.setCellValueFactory(new PropertyValueFactory<>("waktuTampilan"));
+        colRwPoli.setCellValueFactory(new PropertyValueFactory<>("namaPoli"));
+        colRwNik.setCellValueFactory(new PropertyValueFactory<>("nikPasien"));
+        colRwPasien.setCellValueFactory(new PropertyValueFactory<>("namaPasien"));
+        colRwDokter.setCellValueFactory(new PropertyValueFactory<>("namaDokter"));
+        colRwTensi.setCellValueFactory(new PropertyValueFactory<>("tensiTampilan"));
+        colRwDiagnosis.setCellValueFactory(new PropertyValueFactory<>("diagnosis"));
+        colRwResep.setCellValueFactory(new PropertyValueFactory<>("ringkasanResep"));
+        tableRiwayatMain.setItems(listRiwayatMain);
+
+        btnDetailRiwayat.setDisable(true);
+        tableRiwayatMain.getSelectionModel().selectedItemProperty().addListener(
+                (obs, oldVal, selected) -> btnDetailRiwayat.setDisable(selected == null));
+        tableRiwayatMain.setRowFactory(tv -> {
+            TableRow<RiwayatPemeriksaan> row = new TableRow<>();
+            row.setOnMouseClicked(click -> {
+                if (click.getClickCount() == 2 && !row.isEmpty()) {
+                    tampilkanDialogDetailRiwayat(row.getItem());
+                }
+            });
+            return row;
+        });
+
+        datePickerRiwayat.setValue(LocalDate.now());
+        comboFilterPoliRiwayat.valueProperty().addListener((obs, oldVal, newVal) -> muatRiwayatPemeriksaanMain());
+        chkRiwayatSemuaTanggal.selectedProperty().addListener((obs, oldVal, allDates) -> {
+            datePickerRiwayat.setDisable(allDates);
+            muatRiwayatPemeriksaanMain();
+        });
+        datePickerRiwayat.valueProperty().addListener((obs, oldVal, newVal) -> {
+            if (!chkRiwayatSemuaTanggal.isSelected()) {
+                muatRiwayatPemeriksaanMain();
+            }
+        });
+        txtCariRiwayat.textProperty().addListener((obs, oldVal, newVal) -> terapkanFilterRiwayatMain());
+    }
+
+    private void muatRiwayatPemeriksaanMain() {
+        if (tableRiwayatMain == null) return;
+        try {
+            Integer idPoli = null;
+            String poliNama = comboFilterPoliRiwayat != null ? comboFilterPoliRiwayat.getValue() : null;
+            if (poliNama != null && !PILIHAN_SEMUA_POLI.equals(poliNama)) {
+                Poli poli = rs.getPoliBerdasarkanNama(poliNama);
+                if (poli != null) {
+                    idPoli = poli.getIdPoli();
+                }
+            }
+            LocalDate tanggal = (chkRiwayatSemuaTanggal == null || chkRiwayatSemuaTanggal.isSelected())
+                    ? null : datePickerRiwayat.getValue();
+            riwayatMainTerload = rs.ambilRiwayatPemeriksaan(idPoli, tanggal);
+            terapkanFilterRiwayatMain();
+        } catch (SQLException e) {
+            if (lblInfoRiwayatMain != null) {
+                lblInfoRiwayatMain.setText("Gagal memuat riwayat pemeriksaan: " + e.getMessage());
+            }
+        }
+    }
+
+    private void terapkanFilterRiwayatMain() {
+        String kataKunci = txtCariRiwayat == null || txtCariRiwayat.getText() == null
+                ? "" : txtCariRiwayat.getText().trim().toLowerCase(Locale.ROOT);
+        List<RiwayatPemeriksaan> tersaring = new ArrayList<>();
+        for (RiwayatPemeriksaan item : riwayatMainTerload) {
+            String kode = AntrianRow.formatKodeAntrian(item.getNamaPoli(), item.getNomorAntrian()).toLowerCase(Locale.ROOT);
+            boolean cocok = kataKunci.isEmpty()
+                    || kode.contains(kataKunci)
+                    || containsIgnoreCase(item.getNikPasien(), kataKunci)
+                    || containsIgnoreCase(item.getNamaPasien(), kataKunci)
+                    || containsIgnoreCase(item.getNamaDokter(), kataKunci)
+                    || containsIgnoreCase(item.getDiagnosis(), kataKunci)
+                    || containsIgnoreCase(item.getNamaPoli(), kataKunci);
+            if (cocok) {
+                tersaring.add(item);
+            }
+        }
+        listRiwayatMain.setAll(tersaring);
+        if (lblInfoRiwayatMain != null) {
+            String namaPoli = comboFilterPoliRiwayat != null && comboFilterPoliRiwayat.getValue() != null
+                    ? comboFilterPoliRiwayat.getValue() : PILIHAN_SEMUA_POLI;
+            lblInfoRiwayatMain.setText("Menampilkan " + tersaring.size() + " riwayat pemeriksaan (" + namaPoli
+                    + "). Klik ganda baris atau tekan DETAIL untuk informasi lengkap.");
+        }
+    }
+
+    private boolean containsIgnoreCase(String value, String query) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(query);
+    }
+
+    @FXML
+    public void handleLihatDetailRiwayat(ActionEvent event) {
+        RiwayatPemeriksaan selected = tableRiwayatMain != null
+                ? tableRiwayatMain.getSelectionModel().getSelectedItem() : null;
+        if (selected == null) {
+            tampilkanPeringatan("Detail Riwayat", "Pilih salah satu baris riwayat pemeriksaan terlebih dahulu.");
+            return;
+        }
+        tampilkanDialogDetailRiwayat(selected);
+    }
+
+    private void tampilkanDialogDetailRiwayat(RiwayatPemeriksaan item) {
+        String kode = AntrianRow.formatKodeAntrian(item.getNamaPoli(), item.getNomorAntrian());
+        StringBuilder sb = new StringBuilder();
+        sb.append("No. Antrean       : ").append(kode).append("\n");
+        sb.append("Poliklinik        : ").append(item.getNamaPoli()).append("\n");
+        sb.append("Tanggal Daftar    : ").append(item.getTanggalTampilan()).append("\n");
+        sb.append("Waktu Pemeriksaan : ").append(item.getWaktuTampilan()).append("\n");
+        sb.append("Pasien            : ").append(item.getNamaPasien())
+                .append(" (").append(item.getJenisKelamin()).append(")\n");
+        sb.append("NIK               : ").append(item.getNikPasien()).append("\n");
+        sb.append("Dokter Pemeriksa  : ").append(item.getNamaDokter())
+                .append(" (NIP: ").append(item.getNipDokter()).append(")\n");
+        sb.append("--------------------------------------------------\n");
+        sb.append("Keluhan Daftar    : ").append(item.getKeluhanPendaftaran()).append("\n");
+        sb.append("Keluhan Utama     : ").append(item.getKeluhanUtama()).append("\n");
+        sb.append("Tekanan Darah     : ").append(item.getTensiTampilan()).append("\n");
+        sb.append("Diagnosis         : ").append(item.getDiagnosis()).append("\n");
+        sb.append("Catatan Dokter    : ").append(item.getCatatanTampilan()).append("\n");
+        sb.append("--------------------------------------------------\n");
+        sb.append("Resep Obat        : ").append(item.getRingkasanResep());
+        if (item.getNomorFarmasi() != null) {
+            sb.append(" | Tiket ").append(item.getKodeFarmasiTampilan());
+        }
+        sb.append("\n");
+
+        if (item.getJumlahItemResep() > 0) {
+            try {
+                List<ResepItem> resepList = rs.ambilItemResepRekamMedis(item.getIdRekamMedis());
+                for (int i = 0; i < resepList.size(); i++) {
+                    ResepItem r = resepList.get(i);
+                    sb.append("  ").append(i + 1).append(". ").append(r.getNamaObat())
+                            .append(" ").append(r.getDosis())
+                            .append(" - ").append(r.getFrekuensi())
+                            .append(" (Jml: ").append(r.getJumlah()).append(")")
+                            .append(" | ").append(r.getInstruksi()).append("\n");
+                }
+            } catch (SQLException e) {
+                sb.append("  (Gagal memuat rincian obat: ").append(e.getMessage()).append(")\n");
+            }
+        }
+
+        Dialog<Void> dialog = new Dialog<>();
+        dialog.setTitle("Detail Riwayat Pemeriksaan - " + kode);
+        dialog.setHeaderText(item.getNamaPoli() + " — " + item.getNamaPasien() + " (" + item.getWaktuTampilan() + ")");
+        TextArea area = new TextArea(sb.toString());
+        area.setEditable(false);
+        area.setWrapText(true);
+        area.setPrefRowCount(18);
+        area.setPrefColumnCount(54);
+        area.setStyle("-fx-font-family: 'Consolas', 'Courier New', monospace; -fx-font-size: 12px;");
+        dialog.getDialogPane().setContent(area);
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+        dialog.showAndWait();
     }
 
     private void tampilkanPeringatan(String judul, String pesan) {

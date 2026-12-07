@@ -77,12 +77,38 @@ public class Main {
         // Polymorphism: tipe sama (Poli), perilaku berbeda tiap poli
         System.out.println("\n=== Pasien Masuk Ruangan ===");
         Poli[] semuaPoli = { poliUmum, poliGigi, poliAnak, poliDalam };
+        java.time.format.DateTimeFormatter fmt = java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
+        java.util.Map<Poli, java.util.List<String>> riwayatPerPoli = new java.util.LinkedHashMap<>();
         for (Poli poli : semuaPoli) {
+            riwayatPerPoli.put(poli, new java.util.ArrayList<>());
             poli.panggilAntrian();
+            antrian.Antrian aktif = poli.getPasienSedangDiperiksa();
             poli.prosesPemeriksaan();
+            if (aktif != null) {
+                riwayatPerPoli.get(poli).add(
+                        "   - No. " + aktif.getNomorAntrian()
+                                + " | Waktu: " + java.time.LocalDateTime.now().format(fmt)
+                                + " | Pasien: " + aktif.getPasien().getNama()
+                                + " | Keluhan: " + aktif.getKeluhan()
+                                + " | Dokter: " + poli.getDokter().getNamaDokter()
+                                + " | Status: " + aktif.getStatus().getLabel());
+            }
             System.out.println();
         }
 
         rs.tampilkanAntrian();
+
+        System.out.println("\n=== Riwayat Pemeriksaan Per Poli ===");
+        for (Poli poli : semuaPoli) {
+            System.out.println("[" + poli.getNamaPoli() + "] Dokter PJ: " + poli.getDokter().getNamaDokter());
+            java.util.List<String> catatan = riwayatPerPoli.get(poli);
+            if (catatan == null || catatan.isEmpty()) {
+                System.out.println("   (belum ada riwayat pemeriksaan)");
+            } else {
+                for (String baris : catatan) {
+                    System.out.println(baris);
+                }
+            }
+        }
     }
 }

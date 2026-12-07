@@ -4,6 +4,7 @@ import antrian.StatusAntrian;
 import database.DatabaseConnection;
 import model.RekamMedis;
 import model.RiwayatKunjungan;
+import model.RiwayatPemeriksaan;
 import model.ResepItem;
 import model.TiketFarmasi;
 import java.sql.Connection;
@@ -175,5 +176,94 @@ public class RekamMedisDAOImpl implements RekamMedisDAO {
             }
         }
         return history;
+    }
+
+    @Override
+    public List<RiwayatPemeriksaan> ambilRiwayatPemeriksaan(Integer idPoli, LocalDate tanggal) throws SQLException {
+        StringBuilder sql = new StringBuilder(
+                "SELECT r.id_rekam_medis, a.id_antrian, a.id_poli, p.nama_poli, a.nomor_antrian, "
+                        + "a.tanggal, r.waktu_pemeriksaan, ps.nik, ps.nama AS nama_pasien, ps.jenis_kelamin, "
+                        + "r.nip_dokter, d.nama_dokter, a.keluhan AS keluhan_daftar, r.keluhan_utama, "
+                        + "r.tekanan_sistolik, r.tekanan_diastolik, r.diagnosis, r.catatan, "
+                        + "(SELECT COUNT(*) FROM resep_item ri WHERE ri.id_resep = rs.id_resep) AS jumlah_item, "
+                        + "af.nomor AS nomor_farmasi, af.status AS status_farmasi "
+                        + "FROM rekam_medis r "
+                        + "JOIN antrian a ON a.id_antrian = r.id_antrian "
+                        + "JOIN poli p ON p.id_poli = a.id_poli "
+                        + "JOIN pasien ps ON ps.nik = a.nik_pasien "
+                        + "JOIN dokter d ON d.nip = r.nip_dokter "
+                        + "LEFT JOIN resep rs ON rs.id_rekam_medis = r.id_rekam_medis "
+                        + "LEFT JOIN antrian_farmasi af ON af.id_resep = rs.id_resep "
+                        + "WHERE 1=1 ");
+        if (idPoli != null && idPoli > 0) {
+            sql.append("AND a.id_poli = ? ");
+        }
+        if (tanggal != null) {
+            sql.append("AND a.tanggal = ? ");
+        }
+        sql.append("ORDER BY r.waktu_pemeriksaan DESC, a.id_antrian DESC");
+
+        List<RiwayatPemeriksaan> hasil = new ArrayList<>();
+        try (PreparedStatement ps = DatabaseConnection.getConnection().prepareStatement(sql.toString())) {
+            int idx = 1;
+            if (idPoli != null && idPoli > 0) {
+                ps.setInt(idx++, idPoli);
+            }
+            if (tanggal != null) {
+                ps.setString(idx, tanggal.toString());
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int sys = rs.getInt("tekanan_sistolik");
+                    Integer systolic = rs.wasNull() ? null : sys;
+                    int dia = rs.getInt("tekanan_diastolik");
+                    Integer diastolic = rs.wasNull() ? null : dia;
+                    int noFarmasi = rs.getInt("nomor_farmasi");
+                    Integer nomorFarmasi = rs.wasNull() ? null : noFarmasi;
+                    String waktu = rs.getString("waktu_pemeriksaan");
+                    hasil.add(new RiwayatPemeriksaan(
+                            rs.getInt("id_rekam_medis"),
+                            rs.getInt("id_antrian"),
+                            rs.getInt("id_poli"),
+                            rs.getString("nama_poli"),
+                            rs.getInt("nomor_antrian"),
+                            LocalDate.parse(rs.getString("tanggal")),
+                            waktu == null ? null : LocalDateTime.parse(waktu),
+                            rs.getString("nik"),
+                            rs.getString("nama_pasien"),
+                            rs.getString("jenis_kelamin"),
+                            rs.getString("nip_dokter"),
+                            rs.getString("nama_dokter"),
+                            rs.getString("keluhan_daftar"),
+                            rs.getString("keluhan_utama"),
+                            systolic,
+                            diastolic,
+                            rs.getString("diagnosis"),
+                            rs.getString("catatan"),
+                            rs.getInt("jumlah_item"),
+                            nomorFarmasi,
+                            rs.getString("status_farmasi")));
+                }
+            }
+        }
+        return hasil;
+    }
+
+    @Override
+    public List<ResepItem> ambilItemResepBerdasarkanRekamMedis(int idRekamMedis) throws SQLException {
+        List<ResepItem> rows = new ArrayList<>();
+        String sql = "SELECT i.nama_obat, i.dosis, i.frekuensi, i.jumlah, i.instruksi "
+                + "FROM resep_item i JOIN resep r ON r.id_resep = i.id_resep "
+                + "WHERE r.id_rekam_medis = ? ORDER BY i.id_item";
+        try (PreparedStatement ps = DatabaseConnection.getConnection().prepareStatement(sql)) {
+            ps.setInt(1, idRekamMedis);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    rows.add(new ResepItem(rs.getString(1), rs.getString(2), rs.getString(3),
+                            rs.getInt(4), rs.getString(5)));
+                }
+            }
+        }
+        return rows;
     }
 }
