@@ -1,1 +1,1 @@
-packageSearchIndex = [{"l":"All Packages","u":"allpackages-index.html"},{"l":"antrian"},{"l":"model"},{"l":"poli"},{"l":"rumahsakit"}];updateSearchResults();
+packageSearchIndex = [{"l":"All Packages","u":"allpackages-index.html"},{"l":"antrian"},{"l":"dao"},{"l":"database"},{"l":"model"},{"l":"poli"},{"l":"rumahsakit"},{"l":"view"}];updateSearchResults();

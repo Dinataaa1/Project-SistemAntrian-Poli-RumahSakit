@@ -4,7 +4,9 @@ package model;
  * Representasi jenis kelamin.
  */
 public enum Gender {
+    /** Jenis kelamin laki-laki. */
     LAKI_LAKI("Laki-laki"),
+    /** Jenis kelamin perempuan. */
     PEREMPUAN("Perempuan");
 
     private final String label;
@@ -13,6 +15,11 @@ public enum Gender {
         this.label = label;
     }
 
+    /**
+     * Mengambil label jenis kelamin untuk tampilan.
+     *
+     * @return label berbahasa Indonesia
+     */
     public String getLabel() {
         return label;
     }

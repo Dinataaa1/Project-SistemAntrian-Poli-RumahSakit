@@ -37,6 +37,11 @@ public class Antrian {
 
     /**
      * Membuat tiket antrean dengan status awal yang ditentukan.
+     *
+     * @param nomorAntrian nomor urut antrean di poli tujuan
+     * @param pasien       pasien pemilik tiket
+     * @param keluhan      keluhan pasien pada kunjungan ini
+     * @param status       status awal tiket antrean
      */
     public Antrian(int nomorAntrian, Pasien pasien, String keluhan, StatusAntrian status) {
         this(0, nomorAntrian, pasien, keluhan, LocalDate.now(), status);
@@ -56,7 +61,17 @@ public class Antrian {
         this(idDatabase, 0, nomorAntrian, pasien, keluhan, tanggal, status);
     }
 
-    /** Membuat tiket lengkap yang juga membawa ID poli dari hasil query database. */
+    /**
+     * Membuat tiket lengkap yang juga membawa ID poli dari hasil query database.
+     *
+     * @param idDatabase   primary key tiket dari SQLite, atau 0 jika belum tersimpan
+     * @param idPoli       ID poli tujuan, atau 0 jika belum dikaitkan dengan database
+     * @param nomorAntrian nomor urut antrean
+     * @param pasien       pasien pemilik tiket
+     * @param keluhan      keluhan pasien pada kunjungan ini
+     * @param tanggal      tanggal kunjungan; tanggal hari ini digunakan jika null
+     * @param status       status tiket; MENUNGGU digunakan jika null
+     */
     public Antrian(int idDatabase, int idPoli, int nomorAntrian, Pasien pasien, String keluhan,
                    LocalDate tanggal, StatusAntrian status) {
         this.idDatabase = idDatabase;
@@ -68,12 +83,27 @@ public class Antrian {
         this.status = status != null ? status : StatusAntrian.MENUNGGU;
     }
 
+    /**
+     * Mengambil primary key tiket pada database.
+     *
+     * @return ID database, atau 0 jika tiket belum tersimpan
+     */
     public int getIdDatabase() {
         return idDatabase;
     }
 
+    /**
+     * Mengambil ID poli tujuan tiket.
+     *
+     * @return ID poli, atau 0 jika tiket belum dikaitkan dengan database
+     */
     public int getIdPoli() { return idPoli; }
 
+    /**
+     * Mengatur primary key tiket setelah diperoleh dari database.
+     *
+     * @param idDatabase ID database tiket
+     */
     public void setIdDatabase(int idDatabase) {
         this.idDatabase = idDatabase;
     }
@@ -85,6 +115,11 @@ public class Antrian {
      */
     public int getNomorAntrian() { return nomorAntrian; }
 
+    /**
+     * Mengatur nomor urut antrean.
+     *
+     * @param nomorAntrian nomor urut baru
+     */
     public void setNomorAntrian(int nomorAntrian) {
         this.nomorAntrian = nomorAntrian;
     }

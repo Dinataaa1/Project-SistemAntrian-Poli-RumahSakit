@@ -4,9 +4,13 @@ package antrian;
  * Status siklus hidup antrean pasien di poliklinik.
  */
 public enum StatusAntrian {
+    /** Pasien menunggu dipanggil. */
     MENUNGGU("Menunggu"),
+    /** Pasien sudah dipanggil dan sedang diperiksa. */
     SEDANG_DIPERIKSA("Sedang Diperiksa"),
+    /** Pemeriksaan pasien telah selesai. */
     SELESAI("Selesai"),
+    /** Tiket antrean telah dibatalkan. */
     BATAL("Batal");
 
     private final String label;
@@ -15,15 +19,21 @@ public enum StatusAntrian {
         this.label = label;
     }
 
+    /**
+     * Mengambil label status untuk ditampilkan kepada pengguna.
+     *
+     * @return label status berbahasa Indonesia
+     */
     public String getLabel() {
         return label;
     }
 
     /**
-     * Konversi teks status ke Enum StatusAntrian.
+     * Mengonversi teks status ke enum. Nilai null atau yang tidak dikenal
+     * menggunakan status MENUNGGU.
      *
      * @param text string status
-     * @return StatusAntrian
+     * @return status yang sesuai, atau MENUNGGU sebagai fallback
      */
     public static StatusAntrian fromString(String text) {
         if (text != null) {
@@ -40,6 +50,11 @@ public enum StatusAntrian {
         return MENUNGGU;
     }
 
+    /**
+     * Mengambil label status sebagai representasi teks enum.
+     *
+     * @return label status berbahasa Indonesia
+     */
     @Override
     public String toString() {
         return label;

@@ -14,6 +14,9 @@ import java.util.List;
 
 /** Pemantauan resep dan transisi tiket farmasi melalui facade. */
 public class FarmasiController {
+    /** Membuat controller farmasi yang akan diinisialisasi oleh JavaFX/FXML. */
+    public FarmasiController() { }
+
     @FXML private DatePicker datePicker;
     @FXML private TableView<TiketFarmasi> tableAntrean;
     @FXML private TableColumn<TiketFarmasi,String> colKode,colPasien,colNik,colStatus;

@@ -15,13 +15,13 @@ import model.Pasien;
 public interface PoliService {
     /**
      * Memanggil pasien terdepan untuk masuk ruangan.
-     * Mengembalikan objek antrean yang dipanggil, atau null jika antrean kosong.
+     * Jika antrean kosong, implementasi tidak memanggil pasien.
      */
     void panggilAntrian();
 
     /**
-     * Melakukan pemeriksaan terhadap pasien yang sedang dipanggil.
-     * Mengeluarkan pasien dari antrean.
+     * Menyelesaikan pemeriksaan pasien aktif dan membersihkan state pasien yang sedang diperiksa.
+     * Tiket sudah dikeluarkan dari antrean MENUNGGU saat pasien dipanggil.
      */
     void prosesPemeriksaan();
 
@@ -36,11 +36,15 @@ public interface PoliService {
 
     /**
      * Mengembalikan nama poli (misalnya "Poli Umum").
+     *
+     * @return nama poli
      */
     String getNamaPoli();
 
     /**
      * Mengembalikan dokter penanggung jawab poli.
+     *
+     * @return dokter penanggung jawab
      */
     Dokter getDokter();
 }

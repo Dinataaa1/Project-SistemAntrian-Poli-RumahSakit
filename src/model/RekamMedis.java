@@ -14,6 +14,21 @@ public final class RekamMedis {
     private final String diagnosis;
     private final String catatan;
 
+    /**
+     * Membuat hasil pemeriksaan dokter untuk satu tiket antrean.
+     *
+     * @param idRekamMedis ID rekam medis, atau 0 sebelum disimpan
+     * @param idAntrian ID tiket yang diperiksa
+     * @param nipDokter NIP dokter pemeriksa
+     * @param waktuPemeriksaan waktu pemeriksaan
+     * @param keluhanUtama keluhan utama saat pemeriksaan
+     * @param tekananSistolik tekanan sistolik; boleh null bersama tekanan diastolik
+     * @param tekananDiastolik tekanan diastolik; boleh null bersama tekanan sistolik
+     * @param diagnosis diagnosis hasil pemeriksaan
+     * @param catatan catatan tambahan, boleh null atau kosong
+     * @throws IllegalArgumentException jika tiket, dokter, waktu, keluhan, diagnosis,
+     *         atau pasangan nilai tekanan tidak valid
+     */
     public RekamMedis(int idRekamMedis, int idAntrian, String nipDokter, LocalDateTime waktuPemeriksaan,
                       String keluhanUtama, Integer tekananSistolik, Integer tekananDiastolik,
                       String diagnosis, String catatan) {
@@ -42,13 +57,49 @@ public final class RekamMedis {
         return value.trim();
     }
 
+    /**
+     * Mengambil ID rekam medis.
+     * @return ID rekam medis
+     */
     public int getIdRekamMedis() { return idRekamMedis; }
+    /**
+     * Mengambil ID tiket antrean yang diperiksa.
+     * @return ID antrean
+     */
     public int getIdAntrian() { return idAntrian; }
+    /**
+     * Mengambil NIP dokter pemeriksa.
+     * @return NIP dokter
+     */
     public String getNipDokter() { return nipDokter; }
+    /**
+     * Mengambil waktu pemeriksaan.
+     * @return waktu pemeriksaan
+     */
     public LocalDateTime getWaktuPemeriksaan() { return waktuPemeriksaan; }
+    /**
+     * Mengambil keluhan utama.
+     * @return keluhan utama
+     */
     public String getKeluhanUtama() { return keluhanUtama; }
+    /**
+     * Mengambil tekanan sistolik, jika diisi.
+     * @return nilai sistolik atau null
+     */
     public Integer getTekananSistolik() { return tekananSistolik; }
+    /**
+     * Mengambil tekanan diastolik, jika diisi.
+     * @return nilai diastolik atau null
+     */
     public Integer getTekananDiastolik() { return tekananDiastolik; }
+    /**
+     * Mengambil diagnosis pemeriksaan.
+     * @return diagnosis
+     */
     public String getDiagnosis() { return diagnosis; }
+    /**
+     * Mengambil catatan tambahan.
+     * @return catatan atau null
+     */
     public String getCatatan() { return catatan; }
 }

@@ -3,11 +3,29 @@ package poli;
 import antrian.Antrian;
 import model.Dokter;
 
+/**
+ * Implementasi poli untuk layanan pemeriksaan gigi dan mulut.
+ * Pengambilan tiket dan perubahan status mengikuti alur FIFO pada {@link Poli}.
+ */
 public class PoliGigi extends Poli {
+    /**
+     * Membuat poli gigi in-memory.
+     *
+     * @param namaPoli nama tampilan poli
+     * @param dokter dokter penanggung jawab
+     */
     public PoliGigi(String namaPoli, Dokter dokter) {
         super(namaPoli, dokter);
     }
 
+    /**
+     * Membuat poli gigi dengan identitas database.
+     *
+     * @param idPoli ID poli
+     * @param kodePoli kode stabil poli
+     * @param namaPoli nama tampilan poli
+     * @param dokter dokter penanggung jawab
+     */
     public PoliGigi(int idPoli, String kodePoli, String namaPoli, Dokter dokter) {
         super(idPoli, kodePoli, namaPoli, dokter);
     }

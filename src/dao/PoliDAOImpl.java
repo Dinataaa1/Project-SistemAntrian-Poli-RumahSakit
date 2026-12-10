@@ -27,6 +27,9 @@ import java.util.List;
  */
 public class PoliDAOImpl implements PoliDAO {
 
+    /** Membuat implementasi DAO poli yang menggunakan koneksi SQLite bersama. */
+    public PoliDAOImpl() { }
+
     private Connection getActiveConnection() throws SQLException {
         return DatabaseConnection.getConnection();
     }
@@ -194,7 +197,14 @@ public class PoliDAOImpl implements PoliDAO {
     }
 
     /**
-     * Factory Method eksplisit untuk membuat subclass Poli berdasarkan kode stabil.
+     * Membuat subclass {@link Poli} berdasarkan kode stabil yang tersimpan.
+     *
+     * @param idPoli ID database poli
+     * @param kodePoli kode stabil poli
+     * @param namaPoli nama tampilan poli
+     * @param dokter dokter penanggung jawab
+     * @return subclass poli yang sesuai dengan kode
+     * @throws IllegalArgumentException jika kode null atau tidak didukung
      */
     public static Poli instansiasiSubclassPoli(int idPoli, String kodePoli, String namaPoli, Dokter dokter) {
         if (kodePoli == null) {
@@ -215,6 +225,15 @@ public class PoliDAOImpl implements PoliDAO {
         }
     }
 
+    /**
+     * Membuat subclass {@link Poli} berdasarkan kode stabil tanpa ID database.
+     *
+     * @param kodePoli kode stabil poli
+     * @param namaPoli nama tampilan poli
+     * @param dokter dokter penanggung jawab
+     * @return subclass poli yang sesuai dengan kode
+     * @throws IllegalArgumentException jika kode null atau tidak didukung
+     */
     public static Poli instansiasiSubclassPoli(String kodePoli, String namaPoli, Dokter dokter) {
         return instansiasiSubclassPoli(0, kodePoli, namaPoli, dokter);
     }

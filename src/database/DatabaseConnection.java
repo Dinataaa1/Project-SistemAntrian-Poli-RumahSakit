@@ -61,6 +61,8 @@ public class DatabaseConnection {
 
     /**
      * Mengambil URL koneksi JDBC SQLite.
+     *
+     * @return URL JDBC untuk berkas database yang dikonfigurasi
      */
     public static String getDatabaseUrl() {
         return "jdbc:sqlite:" + getDatabaseAbsolutePath();

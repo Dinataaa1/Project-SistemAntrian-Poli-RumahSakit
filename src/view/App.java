@@ -18,6 +18,11 @@ import java.net.URL;
  */
 public class App extends Application {
 
+    /**
+     * Membuat aplikasi JavaFX.
+     */
+    public App() { }
+
     @Override
     public void start(Stage primaryStage) {
         try {
@@ -56,6 +61,11 @@ public class App extends Application {
         }
     }
 
+    /**
+     * Titik masuk alternatif untuk menjalankan aplikasi JavaFX.
+     *
+     * @param args argumen baris perintah yang diteruskan ke JavaFX
+     */
     public static void main(String[] args) {
         launch(args);
     }

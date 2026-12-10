@@ -17,6 +17,9 @@ import java.util.List;
 
 /** Form pemeriksaan; seluruh operasi data melalui facade RumahSakit. */
 public class PemeriksaanController {
+    /** Membuat controller pemeriksaan yang akan diinisialisasi oleh JavaFX/FXML. */
+    public PemeriksaanController() { }
+
     @FXML private Label lblIdentitas, lblKeluhanPendaftaran, lblRiwayatInfo;
     @FXML private ComboBox<Dokter> comboDokter;
     @FXML private TextArea txtKeluhanUtama, txtDiagnosis, txtCatatan;
@@ -94,6 +97,14 @@ public class PemeriksaanController {
     }
     private void bersihkanFormItem() { txtNamaObat.clear();txtDosis.clear();txtFrekuensi.clear();txtJumlah.clear();txtInstruksi.clear();tableResep.getSelectionModel().clearSelection(); }
 
+    /**
+     * Mengatur tiket/poli aktif, dokter pemeriksa, dan informasi riwayat pasien pada form.
+     *
+     * @param tiket tiket antrean yang akan diperiksa
+     * @param targetPoli poli pemilik tiket
+     * @throws SQLException jika data dokter atau riwayat pasien gagal dimuat
+     * @throws IllegalArgumentException jika tiket dan poli null atau tidak cocok
+     */
     public void setContext(Antrian tiket, Poli targetPoli) throws SQLException {
         if (tiket == null || targetPoli == null || tiket.getIdPoli() != targetPoli.getIdPoli())
             throw new IllegalArgumentException("Data tiket atau poli tidak valid.");
@@ -141,6 +152,11 @@ public class PemeriksaanController {
     }
 
     @FXML private void handleBatal() { ((Stage) txtDiagnosis.getScene().getWindow()).close(); }
+    /**
+     * Menunjukkan apakah rekam medis berhasil disimpan.
+     *
+     * @return true jika penyimpanan berhasil
+     */
     public boolean isTersimpan() { return tersimpan; }
     private static void tampilkanPeringatan(String judul, String isi) {
         Alert alert = new Alert(Alert.AlertType.WARNING, isi, ButtonType.OK);

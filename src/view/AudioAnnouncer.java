@@ -22,6 +22,9 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public class AudioAnnouncer {
 
+    /** Membuat utilitas pengumuman audio; pemanggilan tersedia melalui metode statis. */
+    public AudioAnnouncer() { }
+
     private static final long PROCESS_TIMEOUT_SECONDS = 45;
     private static final int MAX_PROCESS_OUTPUT_LENGTH = 4000;
 

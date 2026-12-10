@@ -25,6 +25,9 @@ import java.util.List;
  */
 public class AntrianDAOImpl implements AntrianDAO {
 
+    /** Membuat implementasi DAO antrean yang menggunakan koneksi SQLite bersama. */
+    public AntrianDAOImpl() { }
+
     private Connection getActiveConnection() throws SQLException {
         return DatabaseConnection.getConnection();
     }

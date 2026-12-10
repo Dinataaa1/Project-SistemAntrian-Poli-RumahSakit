@@ -20,6 +20,9 @@ import java.util.List;
  */
 public class DokterDAOImpl implements DokterDAO {
 
+    /** Membuat implementasi DAO dokter yang menggunakan koneksi SQLite bersama. */
+    public DokterDAOImpl() { }
+
     private Connection getActiveConnection() throws SQLException {
         return DatabaseConnection.getConnection();
     }

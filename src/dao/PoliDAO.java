@@ -22,16 +22,42 @@ public interface PoliDAO {
      */
     void simpan(String kodePoli, String namaPoli, String nipDokter) throws SQLException;
 
-    /** Mengubah nama dan dokter penanggung jawab; ID serta kode poli tetap. */
+    /**
+     * Mengubah nama dan dokter penanggung jawab; ID serta kode poli tetap.
+     *
+     * @param idPoli ID poli yang diubah
+     * @param namaPoli nama tampilan baru
+     * @param nipDokter NIP dokter penanggung jawab baru
+     * @return true jika data poli berhasil diperbarui
+     * @throws SQLException jika terjadi kesalahan database
+     */
     boolean ubah(int idPoli, String namaPoli, String nipDokter) throws SQLException;
 
-    /** True bila poli memiliki tiket antrean dengan status apa pun. */
+    /**
+     * Memeriksa apakah poli memiliki tiket antrean dengan status apa pun.
+     *
+     * @param idPoli ID poli
+     * @return true jika terdapat setidaknya satu tiket
+     * @throws SQLException jika terjadi kesalahan database
+     */
     boolean memilikiRiwayatAntrian(int idPoli) throws SQLException;
 
-    /** True bila terdapat tiket MENUNGGU atau SEDANG_DIPERIKSA. */
+    /**
+     * Memeriksa apakah poli memiliki tiket berstatus MENUNGGU atau SEDANG_DIPERIKSA.
+     *
+     * @param idPoli ID poli
+     * @return true jika terdapat antrean aktif
+     * @throws SQLException jika terjadi kesalahan database
+     */
     boolean memilikiAntrianAktif(int idPoli) throws SQLException;
 
-    /** Menghapus hanya bila belum ada riwayat antrean. */
+    /**
+     * Menghapus poli hanya jika belum memiliki riwayat antrean.
+     *
+     * @param idPoli ID poli
+     * @return true jika data berhasil dihapus
+     * @throws SQLException jika terjadi kesalahan database
+     */
     boolean hapus(int idPoli) throws SQLException;
 
     /**

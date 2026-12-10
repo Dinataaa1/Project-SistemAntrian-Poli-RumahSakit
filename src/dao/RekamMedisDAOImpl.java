@@ -17,8 +17,14 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/** JDBC persistence for medical records and visit history. */
+/**
+ * Implementasi SQLite/JDBC untuk penyimpanan rekam medis, riwayat pemeriksaan,
+ * resep, dan antrean farmasi.
+ */
 public class RekamMedisDAOImpl implements RekamMedisDAO {
+    /** Membuat implementasi DAO rekam medis yang menggunakan koneksi SQLite bersama. */
+    public RekamMedisDAOImpl() { }
+
     @Override
     public RekamMedis simpanDanSelesaikan(RekamMedis rm, int idPoli, List<ResepItem> itemResep) throws SQLException {
         Connection conn = DatabaseConnection.getConnection();

@@ -32,6 +32,9 @@ import java.util.Locale;
  * Menampilkan arsip lengkap hasil pemeriksaan dokter yang dipisahkan per poliklinik dan tanggal.
  */
 public class RiwayatPemeriksaanController {
+    /** Membuat controller riwayat yang akan diinisialisasi oleh JavaFX/FXML. */
+    public RiwayatPemeriksaanController() { }
+
     private static final String STYLE_PILL_AKTIF =
             "-fx-background-color: #008080; -fx-text-fill: white; -fx-font-weight: bold; "
             + "-fx-padding: 6px 14px; -fx-background-radius: 16px; -fx-cursor: hand;";
@@ -167,7 +170,11 @@ public class RiwayatPemeriksaanController {
         }
     }
 
-    /** Memilih tab poli tertentu secara terprogram (misal saat dibuka dari poli aktif). */
+    /**
+     * Memilih filter poli tertentu secara terprogram, misalnya saat dibuka dari poli aktif.
+     *
+     * @param idPoli ID poli, atau null untuk semua poli
+     */
     public void pilihPoli(Integer idPoli) {
         this.selectedIdPoli = idPoli;
         for (javafx.scene.Node node : panePoliTabs.getChildren()) {
@@ -182,11 +189,13 @@ public class RiwayatPemeriksaanController {
         muatDataDariDatabase();
     }
 
+    /** Memuat ulang riwayat berdasarkan filter yang sedang dipilih. */
     @FXML
     public void handleMuatUlang() {
         muatDataDariDatabase();
     }
 
+    /** Menutup jendela riwayat pemeriksaan. */
     @FXML
     public void handleTutup() {
         Stage stage = (Stage) tableRiwayat.getScene().getWindow();

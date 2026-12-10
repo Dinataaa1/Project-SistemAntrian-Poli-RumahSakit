@@ -57,7 +57,7 @@ public class RumahSakit {
     private final AntrianDAO antrianDAO;
     private final RekamMedisDAO rekamMedisDAO;
 
-    /** Constructor private Singleton */
+    /** Membuat service singleton dan menginisialisasi implementasi DAO. */
     private RumahSakit() {
         this.namaRS = "RS Sehat Sentosa";
         this.pasienDAO = new PasienDAOImpl();
@@ -67,6 +67,11 @@ public class RumahSakit {
         this.rekamMedisDAO = new RekamMedisDAOImpl();
     }
 
+    /**
+     * Mengambil satu-satunya facade rumah sakit yang digunakan aplikasi.
+     *
+     * @return instance singleton RumahSakit
+     */
     public static synchronized RumahSakit getInstance() {
         if (instance == null) {
             instance = new RumahSakit();
@@ -76,7 +81,7 @@ public class RumahSakit {
 
     /**
      * Memuat dan menginisialisasi seluruh data master dari SQLite:
-     * 1. Memastikan inisialisasi tabel & seed database.
+     * 1. Memastikan inisialisasi tabel dan seed database.
      * 2. Memuat daftar Poli dan Dokter penanggung jawab dari database.
      *
      * @throws SQLException jika terjadi kesalahan akses data
@@ -88,6 +93,8 @@ public class RumahSakit {
 
     /**
      * Mengambil daftar poli dari database dan memperbarui cache in-memory.
+     *
+     * @throws SQLException jika daftar poli atau dokter gagal dibaca
      */
     public synchronized void muatDaftarPoliDariDatabase() throws SQLException {
         daftarPoli.clear();
@@ -102,7 +109,14 @@ public class RumahSakit {
         }
     }
 
-    /** Mencari pasien terdaftar berdasarkan NIK melalui lapisan DAO. */
+    /**
+     * Mencari pasien terdaftar berdasarkan NIK melalui lapisan DAO.
+     *
+     * @param nik NIK pasien
+     * @return pasien jika ditemukan, atau null jika belum terdaftar
+     * @throws IllegalArgumentException jika NIK tidak valid
+     * @throws SQLException jika terjadi kesalahan database
+     */
     public synchronized Pasien cariPasienBerdasarkanNik(String nik) throws SQLException {
         Pasien.validasiNik(nik);
         return pasienDAO.cariBerdasarkanNik(nik.trim());
@@ -265,13 +279,46 @@ public class RumahSakit {
         return aktif;
     }
 
-    /** Simpan hasil pemeriksaan dan ubah tiket aktif menjadi SELESAI secara atomik. */
+    /**
+     * Menyimpan hasil pemeriksaan tanpa resep dan menyelesaikan tiket secara atomik.
+     *
+     * @param idPoli ID poli pemilik tiket
+     * @param idAntrian ID tiket yang sedang diperiksa
+     * @param nipDokter NIP dokter pemeriksa aktual
+     * @param keluhanUtama keluhan utama saat pemeriksaan
+     * @param sistolik tekanan sistolik, atau null jika tidak dicatat
+     * @param diastolik tekanan diastolik, atau null jika tidak dicatat
+     * @param diagnosis diagnosis pemeriksaan
+     * @param catatan catatan tambahan, boleh null
+     * @return rekam medis yang tersimpan
+     * @throws IllegalArgumentException jika data atau dokter tidak valid
+     * @throws IllegalStateException jika tiket bukan pasien aktif pada poli
+     * @throws SQLException jika penyimpanan gagal
+     */
     public synchronized RekamMedis simpanHasilPemeriksaan(int idPoli, int idAntrian, String nipDokter,
             String keluhanUtama, Integer sistolik, Integer diastolik, String diagnosis, String catatan)
             throws SQLException {
         return simpanHasilPemeriksaan(idPoli, idAntrian, nipDokter, keluhanUtama, sistolik, diastolik, diagnosis, catatan, List.of());
     }
 
+    /**
+     * Menyimpan hasil pemeriksaan dan resep, membuat antrean farmasi bila resep berisi item,
+     * serta menyelesaikan tiket poli.
+     *
+     * @param idPoli ID poli pemilik tiket
+     * @param idAntrian ID tiket yang sedang diperiksa
+     * @param nipDokter NIP dokter pemeriksa aktual
+     * @param keluhanUtama keluhan utama saat pemeriksaan
+     * @param sistolik tekanan sistolik, atau null jika tidak dicatat
+     * @param diastolik tekanan diastolik, atau null jika tidak dicatat
+     * @param diagnosis diagnosis pemeriksaan
+     * @param catatan catatan tambahan, boleh null
+     * @param resep daftar item resep, tidak boleh null
+     * @return rekam medis yang tersimpan
+     * @throws IllegalArgumentException jika poli, tiket, dokter, atau item resep tidak valid
+     * @throws IllegalStateException jika tiket bukan pasien aktif pada poli
+     * @throws SQLException jika penyimpanan pemeriksaan, resep, atau tiket farmasi gagal
+     */
     public synchronized RekamMedis simpanHasilPemeriksaan(int idPoli, int idAntrian, String nipDokter,
             String keluhanUtama, Integer sistolik, Integer diastolik, String diagnosis, String catatan,
             List<ResepItem> resep) throws SQLException {
@@ -295,19 +342,40 @@ public class RumahSakit {
         return tersimpan;
     }
 
-    /** Riwayat mencakup semua tiket lama; tiket tanpa hasil ditandai tanpa rekam medis. */
+    /**
+     * Mengambil riwayat seluruh kunjungan pasien; tiket lama tanpa hasil medis tetap disertakan.
+     *
+     * @param nik NIK pasien
+     * @return riwayat kunjungan dari yang terbaru
+     * @throws IllegalArgumentException jika NIK tidak valid
+     * @throws SQLException jika terjadi kesalahan database
+     */
     public synchronized List<RiwayatKunjungan> ambilRiwayatKunjunganPasien(String nik) throws SQLException {
         Pasien.validasiNik(nik);
         return rekamMedisDAO.ambilRiwayatPasien(nik.trim());
     }
 
-    /** Mengambil riwayat lengkap pemeriksaan dokter, dapat difilter per poli dan/atau tanggal. */
+    /**
+     * Mengambil riwayat pemeriksaan dokter dengan filter poli dan tanggal opsional.
+     *
+     * @param idPoli ID poli, atau null untuk semua poli
+     * @param tanggal tanggal kunjungan, atau null untuk semua tanggal
+     * @return riwayat pemeriksaan yang sesuai filter
+     * @throws SQLException jika terjadi kesalahan database
+     */
     public synchronized List<RiwayatPemeriksaan> ambilRiwayatPemeriksaan(Integer idPoli, LocalDate tanggal)
             throws SQLException {
         return rekamMedisDAO.ambilRiwayatPemeriksaan(idPoli, tanggal);
     }
 
-    /** Mengambil daftar item resep obat untuk satu rekam medis. */
+    /**
+     * Mengambil item resep untuk satu rekam medis.
+     *
+     * @param idRekamMedis ID rekam medis
+     * @return item resep dalam urutan penyimpanan
+     * @throws IllegalArgumentException jika ID tidak positif
+     * @throws SQLException jika terjadi kesalahan database
+     */
     public synchronized List<ResepItem> ambilItemResepRekamMedis(int idRekamMedis) throws SQLException {
         if (idRekamMedis <= 0) {
             throw new IllegalArgumentException("ID rekam medis tidak valid.");
@@ -315,15 +383,38 @@ public class RumahSakit {
         return rekamMedisDAO.ambilItemResepBerdasarkanRekamMedis(idRekamMedis);
     }
 
+    /**
+     * Mengambil antrean farmasi berdasarkan tanggal; null berarti tanggal hari ini.
+     *
+     * @param tanggal tanggal antrean, atau null untuk hari ini
+     * @return tiket farmasi berurutan berdasarkan nomor
+     * @throws SQLException jika terjadi kesalahan database
+     */
     public synchronized List<TiketFarmasi> ambilAntreanFarmasi(LocalDate tanggal) throws SQLException {
         return rekamMedisDAO.ambilAntreanFarmasi(tanggal == null ? LocalDate.now() : tanggal);
     }
 
+    /**
+     * Mengambil item resep untuk satu tiket farmasi.
+     *
+     * @param idTiket ID tiket farmasi
+     * @return item resep dalam urutan penyimpanan
+     * @throws IllegalArgumentException jika ID tidak positif
+     * @throws SQLException jika terjadi kesalahan database
+     */
     public synchronized List<ResepItem> ambilItemResepFarmasi(int idTiket) throws SQLException {
         if (idTiket <= 0) throw new IllegalArgumentException("Tiket farmasi tidak valid.");
         return rekamMedisDAO.ambilItemResep(idTiket);
     }
 
+    /**
+     * Memajukan status tiket farmasi satu tahap dengan validasi urutan FIFO saat mulai diproses.
+     *
+     * @param idTiket ID tiket farmasi
+     * @return status baru tiket
+     * @throws IllegalArgumentException jika ID tidak positif
+     * @throws SQLException jika tiket tidak ditemukan atau transisi/FIFO tidak valid
+     */
     public synchronized String lanjutkanStatusFarmasi(int idTiket) throws SQLException {
         if (idTiket <= 0) throw new IllegalArgumentException("Tiket farmasi tidak valid.");
         return rekamMedisDAO.lanjutkanStatusFarmasi(idTiket);
@@ -364,18 +455,43 @@ public class RumahSakit {
 
     // ===== Pengelolaan data master =====
 
+    /**
+     * Mengambil seluruh pasien dari database.
+     *
+     * @return daftar pasien
+     * @throws SQLException jika terjadi kesalahan database
+     */
     public synchronized List<Pasien> ambilSemuaPasien() throws SQLException {
         return pasienDAO.ambilSemua();
     }
 
+    /**
+     * Mengambil seluruh dokter dari database.
+     *
+     * @return daftar dokter
+     * @throws SQLException jika terjadi kesalahan database
+     */
     public synchronized List<Dokter> ambilSemuaDokter() throws SQLException {
         return dokterDAO.ambilSemua();
     }
 
+    /**
+     * Mengambil seluruh poli beserta dokter penanggung jawabnya dari database.
+     *
+     * @return daftar poli
+     * @throws SQLException jika terjadi kesalahan database
+     */
     public synchronized List<Poli> ambilSemuaPoli() throws SQLException {
         return poliDAO.ambilSemuaPoli();
     }
 
+    /**
+     * Menambahkan pasien baru setelah memvalidasi identitas dan mencegah NIK duplikat.
+     *
+     * @param pasien data pasien yang akan disimpan
+     * @throws IllegalArgumentException jika data tidak valid atau NIK sudah terdaftar
+     * @throws SQLException jika penyimpanan gagal
+     */
     public synchronized void tambahPasien(Pasien pasien) throws SQLException {
         validasiPasien(pasien);
         if (pasienDAO.cariBerdasarkanNik(pasien.getNik()) != null) {
@@ -388,11 +504,30 @@ public class RumahSakit {
         }
     }
 
+    /**
+     * Membuat dan menyimpan pasien baru dari nilai identitas.
+     *
+     * @param nik NIK pasien
+     * @param nama nama pasien
+     * @param gender jenis kelamin pasien
+     * @throws IllegalArgumentException jika data tidak valid atau NIK sudah terdaftar
+     * @throws SQLException jika penyimpanan gagal
+     */
     public synchronized void tambahPasien(String nik, String nama, Gender gender) throws SQLException {
         Pasien.validasiNik(nik);
         tambahPasien(new Pasien(nik, nama, gender));
     }
 
+    /**
+     * Memperbarui nama dan jenis kelamin pasien tanpa mengubah NIK.
+     *
+     * @param nik NIK pasien yang akan diperbarui
+     * @param nama nama baru pasien
+     * @param gender jenis kelamin baru
+     * @throws IllegalArgumentException jika data tidak valid
+     * @throws IllegalStateException jika pasien tidak ditemukan atau gagal diperbarui
+     * @throws SQLException jika terjadi kesalahan database
+     */
     public synchronized void ubahPasien(String nik, String nama, Gender gender) throws SQLException {
         Pasien.validasiNik(nik);
         Pasien pasien = new Pasien(nik, nama, gender);
@@ -404,6 +539,14 @@ public class RumahSakit {
         }
     }
 
+    /**
+     * Menghapus pasien yang belum memiliki riwayat antrean.
+     *
+     * @param nik NIK pasien
+     * @throws IllegalArgumentException jika NIK tidak valid
+     * @throws IllegalStateException jika pasien tidak ditemukan atau memiliki riwayat
+     * @throws SQLException jika terjadi kesalahan database
+     */
     public synchronized void hapusPasien(String nik) throws SQLException {
         Pasien.validasiNik(nik);
         if (pasienDAO.cariBerdasarkanNik(nik) == null) {
@@ -417,6 +560,13 @@ public class RumahSakit {
         }
     }
 
+    /**
+     * Menambahkan dokter baru setelah memvalidasi data dan mencegah NIP duplikat.
+     *
+     * @param dokter data dokter
+     * @throws IllegalArgumentException jika data tidak valid atau NIP sudah terdaftar
+     * @throws SQLException jika penyimpanan gagal
+     */
     public synchronized void tambahDokter(Dokter dokter) throws SQLException {
         validasiDokter(dokter);
         if (dokterDAO.cariBerdasarkanNip(dokter.getNip()) != null) {
@@ -429,6 +579,16 @@ public class RumahSakit {
         }
     }
 
+    /**
+     * Membuat dan menyimpan dokter baru dari nilai identitas.
+     *
+     * @param nama nama dokter beserta gelar
+     * @param spesialisasi bidang spesialisasi
+     * @param nip NIP dokter
+     * @param gender jenis kelamin dokter
+     * @throws IllegalArgumentException jika data tidak valid atau NIP sudah terdaftar
+     * @throws SQLException jika penyimpanan gagal
+     */
     public synchronized void tambahDokter(String nama, String spesialisasi, String nip, Gender gender) throws SQLException {
         Dokter.validasiNip(nip);
         validasiTeks(nama, "Nama dokter");
@@ -437,6 +597,18 @@ public class RumahSakit {
         tambahDokter(new Dokter(nama, spesialisasi, nip, gender));
     }
 
+    /**
+     * Memperbarui nama, spesialisasi, dan jenis kelamin dokter tanpa mengubah NIP,
+     * serta menyegarkan referensi dokter pada poli terkait.
+     *
+     * @param nip NIP dokter yang akan diperbarui
+     * @param nama nama baru dokter
+     * @param spesialisasi spesialisasi baru
+     * @param gender jenis kelamin baru
+     * @throws IllegalArgumentException jika data tidak valid
+     * @throws IllegalStateException jika dokter tidak ditemukan atau gagal diperbarui
+     * @throws SQLException jika terjadi kesalahan database
+     */
     public synchronized void ubahDokter(String nip, String nama, String spesialisasi, Gender gender) throws SQLException {
         Dokter.validasiNip(nip);
         Dokter dokter = new Dokter(nama, spesialisasi, nip, gender);
@@ -452,6 +624,14 @@ public class RumahSakit {
         }
     }
 
+    /**
+     * Menghapus dokter yang tidak sedang ditugaskan ke poli.
+     *
+     * @param nip NIP dokter
+     * @throws IllegalArgumentException jika NIP tidak valid
+     * @throws IllegalStateException jika dokter tidak ditemukan atau masih digunakan poli
+     * @throws SQLException jika terjadi kesalahan database
+     */
     public synchronized void hapusDokter(String nip) throws SQLException {
         Dokter.validasiNip(nip);
         if (dokterDAO.cariBerdasarkanNip(nip) == null) {
@@ -465,6 +645,15 @@ public class RumahSakit {
         }
     }
 
+    /**
+     * Menambahkan poli dengan kode unik, nama tampilan, dan dokter penanggung jawab.
+     *
+     * @param kodePoli kode poli yang didukung sistem
+     * @param namaPoli nama tampilan poli
+     * @param nipDokter NIP dokter penanggung jawab
+     * @throws IllegalArgumentException jika kode/nama duplikat atau data tidak valid
+     * @throws SQLException jika penyimpanan atau pembacaan ulang gagal
+     */
     public synchronized void tambahPoli(String kodePoli, String namaPoli, String nipDokter) throws SQLException {
         String kode = validasiKodePoli(kodePoli);
         String nama = validasiTeks(namaPoli, "Nama poli");
@@ -485,7 +674,17 @@ public class RumahSakit {
         }
     }
 
-    /** Kode poli sengaja tidak menjadi parameter agar identitasnya tidak dapat diubah. */
+    /**
+     * Memperbarui nama dan dokter penanggung jawab poli. Kode poli tidak dapat diubah.
+     *
+     * @param idPoli ID poli yang akan diperbarui
+     * @param namaPoli nama tampilan baru
+     * @param nipDokter NIP dokter penanggung jawab baru
+     * @throws IllegalArgumentException jika nama atau dokter tidak valid
+     * @throws IllegalStateException jika poli tidak ditemukan, memiliki riwayat yang melarang
+     *         perubahan nama, atau gagal diperbarui
+     * @throws SQLException jika terjadi kesalahan database
+     */
     public synchronized void ubahPoli(int idPoli, String namaPoli, String nipDokter) throws SQLException {
         String nama = validasiTeks(namaPoli, "Nama poli");
         Dokter dokter = validasiDokterPoli(nipDokter);
@@ -510,6 +709,14 @@ public class RumahSakit {
         }
     }
 
+    /**
+     * Menghapus poli yang tidak memiliki riwayat atau antrean aktif.
+     *
+     * @param idPoli ID poli
+     * @throws IllegalStateException jika poli tidak ditemukan, memiliki riwayat/antrean,
+     *         atau gagal dihapus
+     * @throws SQLException jika terjadi kesalahan database
+     */
     public synchronized void hapusPoli(int idPoli) throws SQLException {
         Poli poli = poliDAO.cariBerdasarkanId(idPoli);
         if (poli == null) throw new IllegalStateException("Poli tidak ditemukan.");
@@ -603,20 +810,40 @@ public class RumahSakit {
         }
     }
 
+    /**
+     * Mengambil daftar poli yang sedang tersimpan pada cache service.
+     *
+     * @return daftar poli in-memory yang digunakan facade
+     */
     public List<Poli> getDaftarPoli() {
         return daftarPoli;
     }
 
+    /**
+     * Mencari poli pada cache berdasarkan nama tampilan.
+     *
+     * @param namaPoli nama poli
+     * @return poli jika ditemukan, atau null
+     */
     public Poli getPoliBerdasarkanNama(String namaPoli) {
         return mapPoliBerdasarkanNama.get(namaPoli);
     }
 
+    /**
+     * Mencari poli pada cache berdasarkan ID database.
+     *
+     * @param idPoli ID poli
+     * @return poli jika ditemukan, atau null
+     */
     public Poli getPoliBerdasarkanId(int idPoli) {
         return mapPoliBerdasarkanId.get(idPoli);
     }
 
     /**
-     * Mendaftarkan sebuah poli secara manual ke rumah sakit (kompatibilitas skenario/demo).
+     * Mendaftarkan poli langsung ke cache in-memory untuk kompatibilitas skenario/demo;
+     * metode ini tidak menyimpan poli ke database.
+     *
+     * @param poli objek poli yang akan dimasukkan; null diabaikan
      */
     public synchronized void tambahPoli(Poli poli) {
         if (poli != null && !daftarPoli.contains(poli)) {
@@ -627,7 +854,14 @@ public class RumahSakit {
     }
 
     /**
-     * Mendaftarkan pasien langsung ke poli in-memory (kompatibilitas skenario/demo).
+     * Mendaftarkan pasien langsung ke antrean poli in-memory untuk skenario/demo;
+     * metode ini tidak menyimpan tiket melalui DAO.
+     *
+     * @param pasien pasien yang didaftarkan
+     * @param poli poli tujuan
+     * @param keluhan keluhan pasien
+     * @return tiket antrean yang dibuat
+     * @throws IllegalArgumentException jika poli null atau pasien tidak valid
      */
     public synchronized Antrian tambahPasienKeAntrian(Pasien pasien, Poli poli, String keluhan) {
         if (poli == null) {
@@ -636,7 +870,9 @@ public class RumahSakit {
         return poli.tambahPasienKeAntrian(pasien, keluhan);
     }
 
-    /** Menampilkan antrean seluruh poli (monitoring terpusat). */
+    /**
+     * Menampilkan antrean seluruh poli yang ada pada cache in-memory ke konsol.
+     */
     public synchronized void tampilkanAntrian() {
         System.out.println("=== Antrian " + namaRS + " ===");
         for (Poli poli : daftarPoli) {
@@ -644,22 +880,47 @@ public class RumahSakit {
         }
     }
 
+    /**
+     * Mengambil nama rumah sakit.
+     *
+     * @return nama rumah sakit
+     */
     public String getNamaRS() {
         return namaRS;
     }
 
+    /**
+     * Mengambil DAO pasien yang digunakan facade.
+     *
+     * @return implementasi kontrak akses data pasien
+     */
     public PasienDAO getPasienDAO() {
         return pasienDAO;
     }
 
+    /**
+     * Mengambil DAO dokter yang digunakan facade.
+     *
+     * @return implementasi kontrak akses data dokter
+     */
     public DokterDAO getDokterDAO() {
         return dokterDAO;
     }
 
+    /**
+     * Mengambil DAO poli yang digunakan facade.
+     *
+     * @return implementasi kontrak akses data poli
+     */
     public PoliDAO getPoliDAO() {
         return poliDAO;
     }
 
+    /**
+     * Mengambil DAO antrean yang digunakan facade.
+     *
+     * @return implementasi kontrak akses data antrean
+     */
     public AntrianDAO getAntrianDAO() {
         return antrianDAO;
     }

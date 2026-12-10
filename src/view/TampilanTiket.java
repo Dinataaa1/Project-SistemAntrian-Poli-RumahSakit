@@ -15,7 +15,9 @@ import poli.Poli;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-/** Data dan susunan tampilan visual untuk satu tiket antrean yang sudah dibuat. */
+/**
+ * Data dan susunan tampilan visual untuk satu tiket antrean yang sudah dibuat.
+ */
 public final class TampilanTiket {
     private static final DateTimeFormatter FORMAT_TANGGAL =
             DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.forLanguageTag("id-ID"));
@@ -28,13 +30,26 @@ public final class TampilanTiket {
     private final String keluhan;
     private final String tanggal;
 
+    /** Hasil akhir operasi cetak tiket. */
     public enum HasilCetak {
+        /** Tiket berhasil dikirim ke printer. */
         BERHASIL,
+        /** Pengguna membatalkan dialog pencetakan. */
         DIBATALKAN,
+        /** Printer tidak tersedia atau tidak dapat dibuat. */
         PRINTER_TIDAK_TERSEDIA,
+        /** Proses pencetakan gagal setelah printer dipilih. */
         GAGAL
     }
 
+    /**
+     * Membuat representasi tampilan tiket dari data antrean dan poli.
+     *
+     * @param antrian tiket antrean beserta data pasien
+     * @param poli poli tujuan beserta dokter penanggung jawab
+     * @throws IllegalArgumentException jika data tiket, pasien, poli, atau dokter tidak tersedia
+     *         atau tiket merujuk ke ID poli yang berbeda
+     */
     public TampilanTiket(Antrian antrian, Poli poli) {
         if (antrian == null || antrian.getPasien() == null) {
             throw new IllegalArgumentException("Data tiket dan pasien wajib tersedia.");
@@ -55,7 +70,11 @@ public final class TampilanTiket {
         tanggal = antrian.getTanggal().format(FORMAT_TANGGAL);
     }
 
-    /** Membuat konten JavaFX ringkas untuk pratinjau tiket. */
+    /**
+     * Membuat konten JavaFX ringkas untuk pratinjau tiket.
+     *
+     * @return node JavaFX berisi tampilan tiket
+     */
     public Parent buatKonten() {
         Label rumahSakit = new Label("RS SEHAT SENTOSA");
         rumahSakit.setStyle("-fx-font-size: 17px; -fx-font-weight: bold;");
@@ -89,7 +108,13 @@ public final class TampilanTiket {
         return tiket;
     }
 
-    /** Mengirim node tiket yang sama dengan pratinjau ke printer pilihan pengguna. */
+    /**
+     * Mengirim node tiket yang sama dengan pratinjau ke printer pilihan pengguna.
+     *
+     * @param pemilik jendela pemilik dialog cetak
+     * @param kontenTiket node tiket yang akan dicetak
+     * @return hasil operasi pencetakan
+     */
     public HasilCetak cetak(Window pemilik, Parent kontenTiket) {
         PrinterJob pekerjaan;
         try {
@@ -135,11 +160,39 @@ public final class TampilanTiket {
         return label;
     }
 
+    /**
+     * Mengambil kode antrean yang ditampilkan pada tiket.
+     * @return kode antrean untuk dicetak
+     */
     public String getKodeAntrian() { return kodeAntrian; }
+    /**
+     * Mengambil nama pasien pada tiket.
+     * @return nama pasien
+     */
     public String getNamaPasien() { return namaPasien; }
+    /**
+     * Mengambil NIK pasien pada tiket.
+     * @return NIK pasien
+     */
     public String getNik() { return nik; }
+    /**
+     * Mengambil nama poli tujuan.
+     * @return nama poli
+     */
     public String getNamaPoli() { return namaPoli; }
+    /**
+     * Mengambil nama dokter penanggung jawab poli.
+     * @return nama dokter
+     */
     public String getNamaDokter() { return namaDokter; }
+    /**
+     * Mengambil keluhan pada pendaftaran.
+     * @return keluhan pasien
+     */
     public String getKeluhan() { return keluhan; }
+    /**
+     * Mengambil tanggal kunjungan dengan format lokal Indonesia.
+     * @return tanggal terformat
+     */
     public String getTanggal() { return tanggal; }
 }

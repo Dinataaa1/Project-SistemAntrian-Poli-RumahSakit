@@ -22,6 +22,9 @@ import java.util.ResourceBundle;
 
 /** JavaFX UI data master; seluruh perubahan melewati facade RumahSakit. */
 public class ManajemenDataController implements Initializable {
+    /** Membuat controller data master yang akan diinisialisasi oleh JavaFX/FXML. */
+    public ManajemenDataController() { }
+
     @FXML private TableView<Pasien> tablePasien;
     @FXML private TableColumn<Pasien, String> colPasienNik, colPasienNama, colPasienGender;
     @FXML private TextField txtPasienNik, txtPasienNama;

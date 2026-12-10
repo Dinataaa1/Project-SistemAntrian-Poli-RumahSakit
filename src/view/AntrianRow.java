@@ -38,6 +38,11 @@ public class AntrianRow {
     /**
      * Overload constructor untuk kompatibilitas jika dipanggil dengan status.
      * Status diteruskan langsung ke objek Antrian inti.
+     *
+     * @param antrian tiket antrean yang ditampilkan
+     * @param namaPoli nama poli tujuan
+     * @param poli referensi objek poli
+     * @param status status baru yang diterapkan jika tidak null
      */
     public AntrianRow(Antrian antrian, String namaPoli, Poli poli, StatusAntrian status) {
         this(antrian, namaPoli, poli);
@@ -47,7 +52,13 @@ public class AntrianRow {
     }
 
     /**
-     * Menghasilkan kode antrean rumah sakit standar (AA-001, BB-001, CC-001, DD-001).
+     * Menghasilkan kode antrean dengan prefix poli (AA untuk umum, BB untuk gigi,
+     * CC untuk anak, dan DD untuk penyakit dalam). Nama poli yang tidak dikenali
+     * menggunakan prefix AA.
+     *
+     * @param namaPoli nama poli yang menentukan prefix
+     * @param no nomor urut antrean
+     * @return kode antrean dengan nomor minimal tiga digit, misalnya AA-001
      */
     public static String formatKodeAntrian(String namaPoli, int no) {
         String prefix = "AA";
@@ -66,36 +77,73 @@ public class AntrianRow {
         return String.format("%s-%03d", prefix, no);
     }
 
+    /**
+     * Mengambil nomor urut tiket.
+     *
+     * @return nomor antrean
+     */
     public int getNomor() {
         return antrianRef.getNomorAntrian();
     }
 
+    /**
+     * Mengambil kode antrean yang sudah diformat untuk ditampilkan.
+     *
+     * @return kode antrean
+     */
     public String getKodeAntrian() {
         return kodeAntrian;
     }
 
+    /**
+     * Mengambil NIK pasien pemilik tiket.
+     *
+     * @return NIK pasien
+     */
     public String getNik() {
         return antrianRef.getPasien().getNik();
     }
 
+    /**
+     * Mengambil nama pasien pemilik tiket.
+     *
+     * @return nama pasien
+     */
     public String getNama() {
         return antrianRef.getPasien().getNama();
     }
 
+    /**
+     * Mengambil jenis kelamin pasien dalam bentuk teks.
+     *
+     * @return label jenis kelamin
+     */
     public String getJenisKelamin() {
         return antrianRef.getPasien().getJenisKelamin();
     }
 
+    /**
+     * Mengambil nama poli tujuan.
+     *
+     * @return nama poli
+     */
     public String getPoli() {
         return poli;
     }
 
+    /**
+     * Mengambil keluhan yang tercatat pada tiket.
+     *
+     * @return keluhan pasien
+     */
     public String getKeluhan() {
         return antrianRef.getKeluhan();
     }
 
     /**
      * Mengambil teks label status untuk TableView dari objek Antrian inti.
+     *
+     * @return label status antrean
      */
     public String getStatus() {
         return antrianRef.getStatus().getLabel();
@@ -103,6 +151,8 @@ public class AntrianRow {
 
     /**
      * Mengambil enum StatusAntrian langsung dari objek Antrian inti.
+     *
+     * @return status antrean
      */
     public StatusAntrian getStatusEnum() {
         return antrianRef.getStatus();
@@ -117,10 +167,20 @@ public class AntrianRow {
         this.antrianRef.setStatus(status);
     }
 
+    /**
+     * Mengambil tiket antrean yang menjadi sumber data baris ini.
+     *
+     * @return objek antrean asli
+     */
     public Antrian getAntrianRef() {
         return antrianRef;
     }
 
+    /**
+     * Mengambil objek poli yang menjadi referensi baris ini.
+     *
+     * @return objek poli, atau null jika tidak diberikan saat pembuatan
+     */
     public Poli getPoliRef() {
         return poliRef;
     }

@@ -24,7 +24,12 @@ public class Dokter extends Person {
         setSpesialis(spesialis);
     }
 
-    /** NIP dokter harus berisi tepat 18 digit ASCII. */
+    /**
+     * Memvalidasi bahwa NIP dokter berisi tepat 18 digit ASCII.
+     *
+     * @param nip NIP yang akan divalidasi
+     * @throws IllegalArgumentException jika NIP tidak terdiri dari 18 digit
+     */
     public static void validasiNip(String nip) {
         if (nip == null || !nip.matches("[0-9]{18}")) {
             throw new IllegalArgumentException("NIP harus terdiri dari tepat 18 digit angka (0-9)!");
@@ -60,6 +65,12 @@ public class Dokter extends Person {
         return spesialis;
     }
 
+    /**
+     * Mengubah bidang spesialisasi dokter.
+     *
+     * @param spesialis spesialisasi baru yang tidak null atau kosong
+     * @throws IllegalArgumentException jika spesialisasi null atau kosong
+     */
     public void setSpesialis(String spesialis) {
         if (spesialis == null || spesialis.trim().isEmpty()) {
             throw new IllegalArgumentException("Bidang spesialis dokter wajib diisi!");

@@ -3,11 +3,29 @@ package poli;
 import antrian.Antrian;
 import model.Dokter;
 
+/**
+ * Implementasi poli untuk layanan pemeriksaan umum.
+ * Pengambilan tiket dan perubahan status mengikuti alur FIFO pada {@link Poli}.
+ */
 public class PoliUmum extends Poli {
+    /**
+     * Membuat poli umum in-memory.
+     *
+     * @param namaPoli nama tampilan poli
+     * @param dokter dokter penanggung jawab
+     */
     public PoliUmum(String namaPoli, Dokter dokter) {
         super(namaPoli, dokter);
     }
 
+    /**
+     * Membuat poli umum dengan identitas database.
+     *
+     * @param idPoli ID poli
+     * @param kodePoli kode stabil poli
+     * @param namaPoli nama tampilan poli
+     * @param dokter dokter penanggung jawab
+     */
     public PoliUmum(int idPoli, String kodePoli, String namaPoli, Dokter dokter) {
         super(idPoli, kodePoli, namaPoli, dokter);
     }

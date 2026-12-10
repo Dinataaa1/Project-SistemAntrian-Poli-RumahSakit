@@ -3,11 +3,29 @@ package poli;
 import antrian.Antrian;
 import model.Dokter;
 
+/**
+ * Implementasi poli untuk layanan pemeriksaan penyakit dalam.
+ * Pengambilan tiket dan perubahan status mengikuti alur FIFO pada {@link Poli}.
+ */
 public class PoliPenyakitDalam extends Poli {
+    /**
+     * Membuat poli penyakit dalam in-memory.
+     *
+     * @param namaPoli nama tampilan poli
+     * @param dokter dokter penanggung jawab
+     */
     public PoliPenyakitDalam(String namaPoli, Dokter dokter) {
         super(namaPoli, dokter);
     }
 
+    /**
+     * Membuat poli penyakit dalam dengan identitas database.
+     *
+     * @param idPoli ID poli
+     * @param kodePoli kode stabil poli
+     * @param namaPoli nama tampilan poli
+     * @param dokter dokter penanggung jawab
+     */
     public PoliPenyakitDalam(int idPoli, String kodePoli, String namaPoli, Dokter dokter) {
         super(idPoli, kodePoli, namaPoli, dokter);
     }

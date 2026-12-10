@@ -21,6 +21,9 @@ import java.util.List;
  */
 public class PasienDAOImpl implements PasienDAO {
 
+    /** Membuat implementasi DAO pasien yang menggunakan koneksi SQLite bersama. */
+    public PasienDAOImpl() { }
+
     private Connection getActiveConnection() throws SQLException {
         return DatabaseConnection.getConnection();
     }

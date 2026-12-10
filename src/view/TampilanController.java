@@ -42,6 +42,9 @@ import java.util.*;
  */
 public class TampilanController implements Initializable {
 
+    /** Membuat controller utama yang akan diinisialisasi oleh JavaFX/FXML. */
+    public TampilanController() { }
+
     // --- Form Pendaftaran Pasien ---
     @FXML private TextField txtNik;
     @FXML private TextField txtNamaPasien;
@@ -108,6 +111,11 @@ public class TampilanController implements Initializable {
     private String namaPasienTerakhir;
     private AudioAnnouncer.AnnouncementHandler announcementHandler = AudioAnnouncer::panggil;
 
+    /**
+     * Membuka jendela monitor publik antrean.
+     *
+     * @param event aksi pengguna yang membuka monitor
+     */
     @FXML
     public void handleBukaMonitorAntrian(ActionEvent event) {
         try {
@@ -166,6 +174,11 @@ public class TampilanController implements Initializable {
         }
     }
 
+    /**
+     * Membuka pengelolaan data master dan menyegarkan data tampilan setelah jendela ditutup.
+     *
+     * @param event aksi pengguna yang membuka manajemen data
+     */
     @FXML
     public void handleBukaManajemenData(ActionEvent event) {
         try {
@@ -189,6 +202,11 @@ public class TampilanController implements Initializable {
         }
     }
 
+    /**
+     * Membuka arsip riwayat pemeriksaan.
+     *
+     * @param event aksi pengguna yang membuka riwayat
+     */
     @FXML
     public void handleBukaRiwayatPemeriksaan(ActionEvent event) {
         try {
@@ -226,6 +244,11 @@ public class TampilanController implements Initializable {
         }
     }
 
+    /**
+     * Membuka jendela antrean farmasi.
+     *
+     * @param event aksi pengguna yang membuka layanan farmasi
+     */
     @FXML public void handleBukaFarmasi(ActionEvent event) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("Farmasi.fxml"));
@@ -237,6 +260,12 @@ public class TampilanController implements Initializable {
         } catch(Exception e) { tampilkanPeringatan("Antrean Farmasi","Layar antrean farmasi tidak dapat dibuka."); }
     }
 
+    /**
+     * Menghubungkan kontrol FXML dengan facade dan memuat data awal layar antrean.
+     *
+     * @param location lokasi resource FXML
+     * @param resources resource lokalisasi, jika tersedia
+     */
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         rs = RumahSakit.getInstance();
@@ -288,6 +317,11 @@ public class TampilanController implements Initializable {
         lblStatusPencarianPasien.setStyle("");
     }
 
+    /**
+     * Mencari pasien berdasarkan NIK dan mengisi data pasien yang ditemukan.
+     *
+     * @param event aksi pengguna yang menjalankan pencarian
+     */
     @FXML
     public void handleCariPasien(ActionEvent event) {
         String nik = txtNik.getText() == null ? "" : txtNik.getText().trim();
@@ -477,6 +511,11 @@ public class TampilanController implements Initializable {
     /**
      * Event Handler: Tambah Pasien ke Antrean.
      */
+    /**
+     * Mendaftarkan pasien ke poli yang dipilih dan menampilkan tiket hasil pendaftaran.
+     *
+     * @param event aksi pengguna yang mengirim formulir pendaftaran
+     */
     @FXML
     public void handleTambahAntrian(ActionEvent event) {
         String nik = txtNik.getText() != null ? txtNik.getText().trim() : "";
@@ -556,6 +595,11 @@ public class TampilanController implements Initializable {
         }
     }
 
+    /**
+     * Membuka pratinjau tiket antrean yang dipilih pada tabel.
+     *
+     * @param event aksi pengguna yang membuka tiket
+     */
     @FXML
     public void handleLihatTiket(ActionEvent event) {
         AntrianRow terpilih = tableAntrian.getSelectionModel().getSelectedItem();
@@ -610,6 +654,8 @@ public class TampilanController implements Initializable {
 
     /**
      * Event Handler: Panggil Antrean Berikutnya.
+     *
+     * @param event aksi pengguna yang meminta pemanggilan
      */
     @FXML
     public void handlePanggilAntrian(ActionEvent event) {
@@ -673,7 +719,11 @@ public class TampilanController implements Initializable {
         }
     }
 
-    /** Membuka formulir untuk mencatat hasil medis pasien yang sedang aktif. */
+    /**
+     * Membuka formulir untuk mencatat hasil medis pasien yang sedang aktif.
+     *
+     * @param event aksi pengguna yang membuka formulir pemeriksaan
+     */
     @FXML
     public void handleProsesPemeriksaan(ActionEvent event) {
         String poliTerpilih = comboPoliAktif.getValue();
@@ -723,6 +773,8 @@ public class TampilanController implements Initializable {
 
     /**
      * Event Handler: Batalkan Antrean Pasien.
+     *
+     * @param event aksi pengguna yang meminta pembatalan
      */
     @FXML
     public void handleBatalkanAntrian(ActionEvent event) {
@@ -855,6 +907,11 @@ public class TampilanController implements Initializable {
         return value != null && value.toLowerCase(Locale.ROOT).contains(query);
     }
 
+    /**
+     * Membuka detail dari riwayat pemeriksaan yang dipilih.
+     *
+     * @param event aksi pengguna yang membuka detail
+     */
     @FXML
     public void handleLihatDetailRiwayat(ActionEvent event) {
         RiwayatPemeriksaan selected = tableRiwayatMain != null

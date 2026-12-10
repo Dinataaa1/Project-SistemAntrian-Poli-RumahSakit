@@ -31,6 +31,9 @@ import java.util.*;
  */
 public class MonitorAntrianController implements Initializable {
 
+    /** Membuat controller monitor yang akan diinisialisasi oleh JavaFX/FXML. */
+    public MonitorAntrianController() { }
+
     @FXML private Label lblJamDigital;
     @FXML private Label lblNomorDipanggilBesar;
     @FXML private Label lblNamaPasienDipanggil;
@@ -78,6 +81,9 @@ public class MonitorAntrianController implements Initializable {
         timelineRefresh.play();
     }
 
+    /**
+     * Menghentikan pembaruan jam dan antrean berkala.
+     */
     public void stopTimeline() {
         if (timelineRefresh != null) timelineRefresh.stop();
         if (timelineJam != null) timelineJam.stop();
@@ -196,6 +202,13 @@ public class MonitorAntrianController implements Initializable {
     /**
      * Memperbarui informasi banner utama nomor yang baru saja dipanggil.
      */
+    /**
+     * Memperbarui banner panggilan utama pada monitor.
+     *
+     * @param kodeAntrian kode tiket yang baru dipanggil
+     * @param namaPoli nama poli tujuan
+     * @param namaPasien nama pasien yang dipanggil
+     */
     public void perbaruiPanggilanUtama(String kodeAntrian, String namaPoli, String namaPasien) {
         jalankanDiFxThread(() -> {
             this.nomorTerakhirPanggil = kodeAntrian;
@@ -211,6 +224,7 @@ public class MonitorAntrianController implements Initializable {
         });
     }
 
+    /** Memutar ulang pengumuman untuk panggilan terakhir jika tersedia. */
     @FXML
     public void handleUlangiAudio() {
         if (nomorTerakhirPanggil.equals("-")) {
